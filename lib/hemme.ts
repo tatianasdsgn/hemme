@@ -47,6 +47,7 @@ export const statusLabels = {
   declined: "Отклонена",
 };
 export type Booking = {
+  guestId?: string;
   id: string;
   cabin: string;
   start: string;
