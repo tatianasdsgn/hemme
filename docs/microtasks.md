@@ -17,7 +17,7 @@
 [Редактируемая схема FigJam](https://www.figma.com/board/VatuKBVpug4wDD14STdWiZ). Основная сущность — заявка на бронирование. [Поля и связи](schema.md).
 
 ## МЗ-4 · Публикация
-К сдаче понадобятся ссылка на работающий production-деплой и снимок Settings → Git в Vercel, где видно подключение приватного репозитория. Переменные приложения для общей базы — NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY. На снимке должны быть видны только имена переменных.
+[Работающее приложение](https://hemme-seven.vercel.app) опубликовано из ветки main [приватного репозитория Hemme](https://github.com/tatianasdsgn/hemme). В Vercel для Production и Preview заданы `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. К сдаче осталось приложить снимок Settings → Git с названием репозитория и снимок списка переменных, на котором видны только их имена.
 
 ## МЗ-5 · Документация
 [README](../README.md) содержит запуск, окружение, команды проверок и путь по интерфейсу. [CLAUDE.md](../CLAUDE.md) фиксирует правила заявок и календаря. В [DECISIONS.md](../DECISIONS.md) записано, почему подтверждение делает администратор и чем локальный режим отличается от общей базы.
