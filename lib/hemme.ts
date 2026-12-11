@@ -46,7 +46,11 @@ export const statusLabels = {
   approved: "Подтверждена",
   declined: "Отклонена",
 };
+export type GuestSummary = Partial<
+  Record<"name" | "food" | "breakfast" | "room", string>
+>;
 export type Booking = {
+  guestSummary?: GuestSummary | null;
   guestId?: string;
   id: string;
   cabin: string;

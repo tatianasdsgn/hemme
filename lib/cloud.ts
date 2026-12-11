@@ -1,5 +1,5 @@
 import { createClient, type Session } from "@supabase/supabase-js";
-import type { Booking, Trip } from "./hemme";
+import type { Booking, Trip, GuestSummary } from "./hemme";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -37,7 +37,7 @@ export async function fetchSnapshot(
     cloud
       .from("bookings")
       .select(
-        "id,cabin_id,guest_id,check_in,check_out,adults,children,comment,status",
+        "id,cabin_id,guest_id,check_in,check_out,adults,children,comment,status,guest_summary",
       )
       .order("created_at"),
   ]);
@@ -57,6 +57,7 @@ export async function fetchSnapshot(
       id: r.id,
       cabin: r.cabin_id,
       guestId: r.guest_id,
+      guestSummary: r.guest_summary,
       start: r.check_in,
       end: r.check_out,
       adults: r.adults,
@@ -83,11 +84,13 @@ export async function writeBooking(
   cabin?: string,
   trip?: Trip,
   comment = "",
+  guestSummary: GuestSummary | null = null,
 ) {
   if (!cloud) throw Error("Общая база не подключена.");
   let result;
   if (action === "save" && trip && cabin) {
-    result = await cloud.rpc("hemme_request", {
+    result = await cloud.rpc("hemme_save_request", {
+      p_guest_summary: guestSummary,
       p_booking: id,
       p_cabin: cabin,
       p_in: trip.start,

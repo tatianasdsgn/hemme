@@ -8,6 +8,7 @@ import {
 } from "react";
 import { cloud, writeBooking } from "@/lib/cloud";
 import { ScreenStatus, usePreviewState } from "./screen-status";
+import { BookingGuest, GuestSummaryList } from "./booking-guest";
 import { GuestProfile } from "./guest-profile";
 import { TripJourney } from "./trip-journey";
 import { searchFilters } from "@/lib/search-filters";
@@ -31,6 +32,7 @@ import {
   bookingKey,
   statusLabels,
   type Booking,
+  type GuestSummary,
   type Cabin,
   type Trip,
 } from "@/lib/hemme";
@@ -43,6 +45,7 @@ const tabs = [
 ];
 type Sheet =
   | "dates"
+  | "guestData"
   | "adminCalendar"
   | "guests"
   | "filters"
@@ -115,6 +118,7 @@ export default function HemmeApp() {
     "";
   const canAdmin = !cloud || !!live.account?.admin;
   const [editId, setEditId] = useState<string | null>(null);
+  const [guestSummary, setGuestSummary] = useState<GuestSummary | null>(null);
   const [comment, setComment] = useState("");
   const [message, setMessage] = useState("");
   const [photo, setPhoto] = useState(0);
@@ -139,7 +143,13 @@ export default function HemmeApp() {
   useEffect(() => {
     setTrip(initialTrip());
     function navigate() {
-      setRoute(location.hash.slice(1) || "home");
+      const destination = location.hash.slice(1) || "home";
+      setRoute(destination);
+      if (!destination.startsWith("request/")) {
+        setEditId(null);
+        setGuestSummary(null);
+        setComment("");
+      }
       setMessage("");
       setPhoto(0);
       setSheet(null);
@@ -245,7 +255,9 @@ export default function HemmeApp() {
           );
           if (!existing) throw new Error("Эта заявка уже обработана.");
           return all.map((b) =>
-            b.id === editId ? { ...b, ...trip, comment: comment.trim() } : b,
+            b.id === editId
+              ? { ...b, ...trip, guestSummary, comment: comment.trim() }
+              : b,
           );
         }
         return [
@@ -254,6 +266,7 @@ export default function HemmeApp() {
             ...trip,
             id: crypto.randomUUID(),
             cabin: cabin.id,
+            guestSummary,
             comment: comment.trim(),
             status: "pending",
           },
@@ -264,7 +277,7 @@ export default function HemmeApp() {
         setComment("");
         location.hash = "bookings";
       },
-      () => writeBooking("save", editId, cabin.id, trip, comment),
+      () => writeBooking("save", editId, cabin.id, trip, comment, guestSummary),
     );
   }
   function decide(id: string, status: "approved" | "declined") {
@@ -332,6 +345,7 @@ export default function HemmeApp() {
         <p>
           {datesText(b.start, b.end)} · {guestsText(b)}
         </p>
+        {b.guestSummary && <GuestSummaryList value={b.guestSummary} />}
         {b.comment && <p className="note">{b.comment}</p>}
         {b.status === "approved" && (
           <a
@@ -360,6 +374,7 @@ export default function HemmeApp() {
                   children: b.children,
                 });
                 setEditId(b.id);
+                setGuestSummary(b.guestSummary ?? null);
                 setComment(b.comment);
                 location.hash = "request/" + c.id;
               }}
@@ -671,6 +686,30 @@ export default function HemmeApp() {
               <Icon name="calendar" /> Календарь домика
             </button>
             <TripFields trip={trip} change={setTrip} />
+            {(!cloud || live.account) && (
+              <div className="booking-guest">
+                <h3>Данные гостя</h3>
+                {guestSummary && <GuestSummaryList value={guestSummary} />}
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => openSheet("guestData")}
+                >
+                  {guestSummary
+                    ? "Обновить из профиля"
+                    : "Добавить данные из профиля"}
+                </button>
+                {guestSummary && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => setGuestSummary(null)}
+                  >
+                    Убрать из заявки
+                  </button>
+                )}
+              </div>
+            )}
             <label>
               Комментарий к заявке
               <textarea
@@ -857,6 +896,7 @@ export default function HemmeApp() {
             {
               dates: formScreen ? "Даты бронирования" : "Заезд и выезд",
               adminCalendar: "Занятость домика",
+              guestData: "Данные гостя",
               guests: "Гости",
               filters: "Фильтры",
               photos: "Все фото",
@@ -866,6 +906,14 @@ export default function HemmeApp() {
           }
           close={() => setSheet(null)}
         >
+          {sheet === "guestData" && (
+            <BookingGuest
+              confirm={(value) => {
+                setGuestSummary(value);
+                setSheet(null);
+              }}
+            />
+          )}
           {sheet === "adminCalendar" && (
             <CabinCalendar isOccupied={(a, b) => isBusy(adminCabin, a, b)} />
           )}

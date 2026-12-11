@@ -878,3 +878,15 @@ textarea {
   cursor: pointer;
   font-weight: 500;
 }
+.booking-guest,
+.guest-summary {
+  display: grid;
+  gap: 8px;
+}
+.guest-summary dt {
+  color: var(--color-secondary);
+  font-size: 12px;
+}
+.guest-summary dd {
+  margin: 0;
+}
