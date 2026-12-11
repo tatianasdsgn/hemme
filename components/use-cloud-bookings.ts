@@ -46,10 +46,20 @@ export function useCloudBookings() {
       clearTimeout(timer);
       timer = setTimeout(() => void refresh(), 0);
     });
+    let stopped = false;
+    let pollingTimer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      if (document.visibilityState === "visible" && identity.current)
+        await refresh();
+      if (!stopped) pollingTimer = setTimeout(poll, 15000);
+    }
+    pollingTimer = setTimeout(poll, 15000);
     window.addEventListener("focus", refresh);
     window.addEventListener("hashchange", refresh);
     return () => {
       ++version.current;
+      stopped = true;
+      clearTimeout(pollingTimer);
       clearTimeout(timer);
       listener.data.subscription.unsubscribe();
       window.removeEventListener("focus", refresh);
