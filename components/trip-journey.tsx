@@ -16,18 +16,25 @@ export function MenuLink({
   href,
   title,
   detail,
+  icon,
 }: {
   href: string;
   title: string;
   detail?: string;
+  icon?: string;
 }) {
   return (
     <a className="menu-row" href={href}>
+      {icon && (
+        <span className="guide-icon">
+          <Icon name={icon} />
+        </span>
+      )}
       <span>
         {title}
         {detail && <small>{detail}</small>}
       </span>
-      <b aria-hidden="true">›</b>
+      <img src="/hemme/chevron.svg" width="24" height="24" alt="" />
     </a>
   );
 }
@@ -77,7 +84,11 @@ const checkin = [
     "Подойдите к входной двери. Справа от неё на деревянной стене закреплена серая ключница.",
     "Ключница найдена",
   ],
-  ["Получите код", "Подойдите к ключнице у двери.", "Ключ получен"],
+  [
+    "Получите код",
+    "Код открывает ключницу у двери. Подойдите к ней и нажмите кнопку, чтобы увидеть четыре цифры.",
+    "Ключ у меня",
+  ],
   [
     "Откройте дверь",
     "Возьмите ключ, закройте крышку ключницы и перемешайте цифры. Откройте дверь ключом.",
@@ -113,6 +124,7 @@ const titles: Record<string, string> = {
   amenities: "Удобства и инструкции",
   arrive: "Как заселиться",
   help: "Помощь при заселении",
+  arrived: "Заселение завершено",
   checkout: "Готовы выселиться?",
   review: "Оставить отзыв",
   chat: "Чат с хозяином",
@@ -215,7 +227,12 @@ export function TripJourney({
   const index = { before: 0, arrival: 1, stay: 2, checkout: 3, finished: 3 }[
     stay.stage
   ];
-  const buttons = <MenuLink title="Чат с хозяином" href={home + "chat"} />;
+  const chatTitle = admin ? "Чат с гостем" : "Чат с хозяином";
+  const buttons = (
+    <a className="journey-chat-link" href={home + "chat"}>
+      {chatTitle}
+    </a>
+  );
   const status = [
     "Поездка подтверждена",
     "Сегодня заезд",
@@ -232,18 +249,112 @@ export function TripJourney({
           ? home + "arrive:1"
           : home + "route"
         : home + "overview";
+  const nights = Math.round(
+    (Date.parse(booking.end) - Date.parse(booking.start)) / 86400000,
+  );
+  const nightLabel = new Intl.PluralRules("ru").select(nights);
+  const tripLine =
+    datesText(booking.start, booking.end) +
+    "  ·  " +
+    nights +
+    " " +
+    (nightLabel === "one" ? "ночь" : nightLabel === "few" ? "ночи" : "ночей");
+  const contact = admin
+    ? booking.guestSummary?.name || "Гость"
+    : !cloud && pine
+      ? "Алексей"
+      : "Хозяин";
+  if (
+    (view === "photo" || view === "photo-zoom") &&
+    ["route-turn", "route-gate", "pine", "key-box"].includes(stepParam)
+  ) {
+    const description =
+      landmarks.find((l) => l[2] === stepParam)?.[0] ?? "Ключница у входа";
+    const zoomed = view === "photo-zoom";
+    return (
+      <section className={"photo-screen" + (zoomed ? " zoomed" : "")}>
+        <header>
+          <h3>{description}</h3>
+          <a
+            href={home + (stepParam === "key-box" ? "arrive:1" : "route")}
+            aria-label="Закрыть фото"
+          >
+            <Icon name="close-panel" />
+          </a>
+        </header>
+        <div
+          className="photo-viewport"
+          ref={(el) => {
+            if (el && zoomed)
+              el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+          }}
+        >
+          <img
+            src={"/hemme/" + stepParam + ".png"}
+            alt="Фото-ориентир крупным планом"
+          />
+        </div>
+        <footer>
+          {zoomed && <small>Перемещайте фото пальцем</small>}
+          <a
+            className="secondary"
+            href={home + (zoomed ? "photo:" : "photo-zoom:") + stepParam}
+          >
+            {zoomed ? "Весь кадр" : "Увеличить"}
+          </a>
+        </footer>
+      </section>
+    );
+  }
   return (
-    <section className="inner journey">
+    <section
+      className={
+        "inner journey journey-" +
+        view +
+        (stay.stage === "finished" ? " completed" : "")
+      }
+    >
       <img src="/hemme/logo-dark.svg" alt="Hemme" />
-      <Back href={back} />
-      <h1>
-        {view === "overview" && stay.stage === "finished"
-          ? "Поездка завершена"
-          : (titles[view] ?? "Поездка")}
-      </h1>
-      <p className="muted">
-        {cabin.name} · {datesText(booking.start, booking.end)}
-      </p>
+      {view === "chat" ? (
+        <div className="chat-contact">
+          <Back href={back} />
+          <span>{contact[0]}</span>
+          <div>
+            <h3>{contact}</h3>
+            <p>
+              {admin ? "Гость" : "Хозяин"} · {cabin.name}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <>
+          {(view !== "overview" || admin) && <Back href={back} />}
+          <h1>
+            {view === "overview"
+              ? stay.stage === "finished"
+                ? "Поездка завершена"
+                : "Бронирования"
+              : (titles[view] ?? "Поездка")}
+          </h1>
+          {(view !== "overview" || stay.stage === "finished") && (
+            <p className="muted">
+              {view === "overview"
+                ? new Intl.DateTimeFormat("ru", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  }).format(new Date(booking.end + "T12:00"))
+                : cabin.name +
+                  (view === "review"
+                    ? " · " +
+                      datesText(booking.start, booking.end) +
+                      " " +
+                      booking.end.slice(0, 4)
+                    : "")}
+            </p>
+          )}
+        </>
+      )}
       {error && (
         <p role="alert" className="notice">
           {error}
@@ -251,42 +362,44 @@ export function TripJourney({
       )}
       {view === "overview" && loaded && (
         <>
-          <div className="panel">
-            <div className="row">
-              <h3>Путь гостя</h3>
-              <small>Этап {index + 1} из 4</small>
+          {stay.stage !== "finished" && (
+            <div className="panel stage-bar">
+              <div className="row">
+                <h3>Путь гостя</h3>
+                <small>Этап {index + 1} из 4</small>
+              </div>
+              <div className="steps">
+                {["До поездки", "Заезд", "Отдых", "Выезд"].map((s, i) => (
+                  <span key={s} className={i <= index ? "done" : ""}>
+                    {s}
+                  </span>
+                ))}
+              </div>
             </div>
-            <div className="steps">
-              {["До поездки", "Заезд", "Отдых", "Выезд"].map((s, i) => (
-                <span key={s} className={i <= index ? "done" : ""}>
-                  {s}
-                </span>
-              ))}
-            </div>
-          </div>
+          )}
           <div className="stay-card">
             <img alt={cabin.name} src={"/hemme/" + cabin.id + ".png"} />
             <div className="card-copy">
               <small>
                 {stay.stage === "finished"
-                  ? "Выезд подтверждён"
+                  ? stay.rating
+                    ? "Отзыв опубликован"
+                    : "Выезд подтверждён"
                   : status[index]}
               </small>
-              <h2>{cabin.name}</h2>
-              <p>{datesText(booking.start, booking.end)}</p>
+              <h2>
+                {stay.rating ? (
+                  <a href={"#details/" + cabin.id}>{cabin.name} ›</a>
+                ) : (
+                  cabin.name
+                )}
+              </h2>
+              <p className="muted">{tripLine}</p>
               {stay.stage === "before" && (
                 <>
                   <a className="primary" href={home + "route"}>
                     Как добраться
                   </a>
-                  {!admin && (
-                    <button
-                      className="secondary"
-                      onClick={() => save({ stage: "arrival" }, "arrive:1")}
-                    >
-                      Начать заселение
-                    </button>
-                  )}
                 </>
               )}
               {stay.stage === "arrival" && (
@@ -299,14 +412,6 @@ export function TripJourney({
                   <a className="primary" href={home + "amenities"}>
                     Открыть инструкции
                   </a>
-                  {!admin && (
-                    <button
-                      className="secondary"
-                      onClick={() => save({ stage: "checkout" }, "checkout")}
-                    >
-                      Перейти к выезду
-                    </button>
-                  )}
                 </>
               )}
               {stay.stage === "checkout" && !admin && (
@@ -317,9 +422,9 @@ export function TripJourney({
               {stay.stage === "finished" && (
                 <>
                   {stay.rating ? (
-                    <p>
-                      ★ {stay.rating} / 5 · {stay.review}
-                    </p>
+                    <a className="primary" href="#profile/reviews">
+                      Мои отзывы
+                    </a>
                   ) : (
                     !admin && (
                       <a className="primary" href={home + "review"}>
@@ -329,21 +434,63 @@ export function TripJourney({
                   )}
                 </>
               )}
-              {buttons}
+              {stay.stage === "finished" ? (
+                <div className="trip-footer-actions">
+                  <a className="secondary" href="#history">
+                    История поездок
+                  </a>
+                  {buttons}
+                </div>
+              ) : (
+                buttons
+              )}
             </div>
           </div>
-          <MenuLink
-            href={home + "route"}
-            title="Как добраться"
-            detail="Маршрут и ориентиры"
-          />
-          <MenuLink
-            href={home + "rules"}
-            title="Правила дома"
-            detail="Заезд, тишина и выезд"
-          />
-          <MenuLink href={home + "amenities"} title="Удобства и инструкции" />
-          <MenuLink href="#history" title="История поездок" />
+          {stay.stage !== "finished" && (
+            <>
+              <MenuLink
+                href={home + "route"}
+                title="Как добраться"
+                icon="explore"
+                detail="Маршрут и ориентиры"
+              />
+              <MenuLink
+                href={home + "rules"}
+                title="Правила дома"
+                icon="bookings"
+                detail="Заезд, тишина и выезд"
+              />
+              <MenuLink
+                icon="kitchen"
+                href={home + "amenities"}
+                title="Удобства и инструкции"
+                detail={pine ? "Wi-Fi, кухня, терраса и мангал" : undefined}
+              />
+            </>
+          )}
+          {stay.stage !== "finished" && (
+            <MenuLink
+              href="#history"
+              title="История поездок"
+              detail="Завершённые бронирования"
+            />
+          )}
+          {stay.stage === "before" && !admin && (
+            <button
+              className="secondary journey-advance"
+              onClick={() => save({ stage: "arrival" }, "arrive:1")}
+            >
+              Начать заселение
+            </button>
+          )}
+          {stay.stage === "stay" && !admin && (
+            <button
+              className="secondary journey-advance"
+              onClick={() => save({ stage: "checkout" }, "checkout")}
+            >
+              Перейти к выезду
+            </button>
+          )}
         </>
       )}
       {view === "route" && (
@@ -352,18 +499,33 @@ export function TripJourney({
             <>
               <div className="panel">
                 <h3>Приозерский район</h3>
-                <div className="route-map">
+                <a
+                  className="route-map"
+                  href="https://www.google.com/maps/@?api=1&map_action=map&center=60.69%2C30.05&zoom=12"
+                  aria-label="Открыть район базы в Google Maps"
+                  rel="noreferrer"
+                  target="_blank"
+                >
                   {["map-base", "map-land", "map-path", "map-area"].map((n) => (
-                    <img key={n} alt="" src={"/hemme/" + n + ".svg"} />
+                    <img
+                      key={n}
+                      className={n}
+                      alt=""
+                      src={"/hemme/" + n + ".svg"}
+                    />
                   ))}
                   <span>Район базы</span>
-                </div>
+                  <small className="map-source">Google Maps</small>
+                </a>
               </div>
               <div className="panel">
                 <small>Ориентиры по пути</small>
                 {landmarks.map(([title, body, img], i) => (
                   <div key={img}>
                     <h3>
+                      <span className="guide-icon">
+                        <Icon name={["explore", "parking", "bookings"][i]} />
+                      </span>
                       {i + 1}. {title}
                     </h3>
                     <p>{body}</p>
@@ -376,6 +538,7 @@ export function TripJourney({
                         src={"/hemme/" + img + ".png"}
                         alt={title}
                       />
+                      <small className="photo-expand">На весь экран</small>
                     </a>
                   </div>
                 ))}
@@ -390,14 +553,6 @@ export function TripJourney({
           {buttons}
         </>
       )}
-      {view === "photo" &&
-        ["route-turn", "route-gate", "pine", "key-box"].includes(stepParam) && (
-          <img
-            className="sheet-photo"
-            src={"/hemme/" + stepParam + ".png"}
-            alt="Фото-ориентир крупным планом"
-          />
-        )}
       {(view === "rules" || view === "amenities" || view === "help") && (
         <>
           <div className="panel">
@@ -411,70 +566,137 @@ export function TripJourney({
               </div>
             ))}
           </div>
-          {buttons}
+          {view === "help" ? (
+            <a className="primary wide-action" href={home + "chat"}>
+              Написать хозяину
+            </a>
+          ) : (
+            buttons
+          )}
           {view === "help" && (
             <MenuLink title="Вернуться к шагу" href={home + "arrive:" + step} />
           )}
         </>
       )}
       {view === "arrive" && (
-        <div className="panel">
-          <small>Шаг {step} из 4</small>
-          <h2>{checkin[step - 1][0]}</h2>
-          <p>
-            {pine
-              ? checkin[step - 1][1]
-              : "Согласуйте порядок заселения с хозяином."}
-          </p>
-          {step === 1 && pine && (
-            <a href={home + "photo:key-box"}>
-              <img
-                className="guide-photo"
-                alt="Ключница у входа"
-                src="/hemme/key-box.png"
-              />
-            </a>
-          )}
-          {step === 2 && (
-            <>
-              {cloud ? (
-                <a href={home + "chat"} className="secondary">
-                  Уточнить код у хозяина
-                </a>
-              ) : (
-                <button
-                  className="secondary"
-                  onClick={() => setReveal(!reveal)}
+        <>
+          <div className="check-progress">
+            <div className="row">
+              <small>Шаг {step} из 4</small>
+              {pine && <small>Заезд с 15:00</small>}
+            </div>
+            <div>
+              {[1, 2, 3, 4].map((n) => (
+                <span key={n} className={n <= step ? "done" : ""} />
+              ))}
+            </div>
+          </div>
+          <div className="panel check-panel">
+            <h3>
+              <span className="guide-icon">
+                <Icon name={step === 4 ? "bookings" : "keypad"} />
+              </span>
+              {step === 2 && reveal
+                ? "Введите код на ключнице"
+                : checkin[step - 1][0]}
+            </h3>
+            <p>
+              {!pine
+                ? "Согласуйте порядок заселения с хозяином."
+                : step === 2 && reveal
+                  ? "Выставьте цифры слева направо по метке и откройте крышку. В демонстрации используется учебный код."
+                  : checkin[step - 1][1]}
+            </p>
+            {step === 1 && pine && (
+              <a className="guide-link" href={home + "photo:key-box"}>
+                <img
+                  className="guide-photo"
+                  alt="Ключница у входа"
+                  src="/hemme/key-box.png"
+                />
+                <small className="photo-expand">На весь экран</small>
+              </a>
+            )}
+            {step === 2 && (
+              <>
+                <div
+                  className="code-cells"
+                  aria-label={reveal ? "Учебный код 0000" : "Код скрыт"}
                 >
-                  {reveal ? "0 0 0 0 · учебный пример" : "Показать учебный код"}
-                </button>
-              )}
-            </>
-          )}
-          {!admin && (
-            <button
-              className="primary"
-              disabled={busy || !loaded || stay.stage === "finished"}
-              onClick={() => {
-                if (step < 4) location.hash = home + "arrive:" + (step + 1);
-                else void save({ stage: "stay" });
-              }}
-            >
-              {checkin[step - 1][2]}
-            </button>
-          )}
-          <MenuLink href={home + "help:" + step} title="Нужна помощь" />
-        </div>
+                  {[1, 2, 3, 4].map((n) => (
+                    <span aria-hidden="true" key={n}>
+                      {reveal ? "0" : "•"}
+                    </span>
+                  ))}
+                </div>
+                {cloud ? (
+                  <a href={home + "chat"} className="secondary">
+                    Уточнить код у хозяина
+                  </a>
+                ) : (
+                  <button
+                    className={reveal ? "secondary" : "primary"}
+                    onClick={() => setReveal(!reveal)}
+                  >
+                    {reveal ? "Скрыть код" : "Показать код"}
+                  </button>
+                )}
+              </>
+            )}
+            {!admin && (step !== 2 || reveal || cloud) && (
+              <button
+                className="primary"
+                disabled={busy || !loaded || stay.stage === "finished"}
+                onClick={() => {
+                  setReveal(false);
+                  if (step < 4) location.hash = home + "arrive:" + (step + 1);
+                  else void save({ stage: "stay" }, "arrived");
+                }}
+              >
+                {checkin[step - 1][2]}
+              </button>
+            )}
+          </div>
+          <a className="secondary wide-action" href={home + "help:" + step}>
+            {step === 2 && reveal ? "Код не подошёл" : "Нужна помощь"}
+          </a>
+        </>
+      )}
+      {view === "arrived" && loaded && stay.stage === "stay" && (
+        <>
+          <div className="panel check-panel">
+            <h3>Вы заселились</h3>
+            <p>
+              Приятного отдыха! Памятки и чат с хозяином доступны в
+              бронировании.
+            </p>
+            <a className="primary" href={home + "overview"}>
+              К поездке
+            </a>
+          </div>
+          {buttons}
+        </>
       )}
       {view === "checkout" && !admin && (
         <div className="panel form-panel">
-          <h3>Проверьте дом</h3>
+          <h3>
+            <span className="guide-icon">
+              <Icon name="bookings" />
+            </span>
+            Проверьте дом
+          </h3>
           <p>Заберите вещи, выключите плиту и свет. Закройте окна и дверь.</p>
-          <h3>Верните ключ</h3>
+          <h3>
+            <span className="guide-icon">
+              <Icon name="keypad" />
+            </span>
+            Верните ключ
+          </h3>
           <p>Оставьте ключ в боксе у входа и закройте крышку.</p>
-          <label>
-            Комментарий хозяину · необязательно
+          <label className="kit-field">
+            <small>Комментарий хозяину · необязательно</small>
             <textarea
+              placeholder="Оставить комментарий…"
               value={note}
               maxLength={600}
               onChange={(e) => setNote(e.target.value)}
@@ -487,33 +709,40 @@ export function TripJourney({
           >
             Подтвердить выезд
           </button>
+          <a className="secondary" href={home + "overview"}>
+            Вернуться к поездке
+          </a>
         </div>
       )}
       {view === "review" && !admin && (
-        <div className="panel form-panel">
-          <h3>Как прошла поездка?</h3>
-          <div className="stars">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                aria-label={n + " из 5"}
-                aria-pressed={n === stars}
-                onClick={() => setStars(n)}
-                className={n <= stars ? "on" : ""}
-              >
-                ★
-              </button>
-            ))}
+        <>
+          <div className="panel form-panel">
+            <h3>Как прошла поездка?</h3>
+            <div className="stars">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  aria-label={n + " из 5"}
+                  aria-pressed={n === stars}
+                  onClick={() => setStars(n)}
+                  className={n <= stars ? "on" : ""}
+                >
+                  <Icon
+                    name={n <= stars ? "review-star-on" : "review-star-off"}
+                  />
+                </button>
+              ))}
+            </div>
+            <small>{stars} из 5</small>
+            <label>
+              Ваш отзыв
+              <textarea
+                value={review}
+                maxLength={600}
+                onChange={(e) => setReview(e.target.value)}
+              />
+            </label>
           </div>
-          <small>{stars} из 5</small>
-          <label>
-            Ваш отзыв
-            <textarea
-              value={review}
-              maxLength={600}
-              onChange={(e) => setReview(e.target.value)}
-            />
-          </label>
           <button
             className="primary"
             disabled={
@@ -523,46 +752,66 @@ export function TripJourney({
           >
             Опубликовать отзыв
           </button>
-        </div>
+        </>
       )}
       {view === "chat" && (
         <>
           <div className="chat-lines">
-            {lines.map((l) => (
-              <div
-                key={l.id}
-                className={"bubble " + (l.sender_id === user ? "mine" : "")}
-              >
-                <p>{l.body}</p>
-                <small>
-                  {new Date(l.created_at).toLocaleTimeString("ru", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </small>
+            {lines.map((l, i) => (
+              <div key={l.id} className="chat-item">
+                {(i === 0 ||
+                  new Date(lines[i - 1].created_at).toDateString() !==
+                    new Date(l.created_at).toDateString()) && (
+                  <small className="chat-date">
+                    {new Date(l.created_at).toLocaleDateString("ru", {
+                      day: "numeric",
+                      month: "long",
+                    })}
+                  </small>
+                )}
+                <div
+                  className={"bubble " + (l.sender_id === user ? "mine" : "")}
+                >
+                  <p>{l.body}</p>
+                  <small>
+                    {new Date(l.created_at).toLocaleTimeString("ru", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </small>
+                </div>
               </div>
             ))}
             {!lines.length && <p>Здесь можно уточнить детали поездки.</p>}
           </div>
-          <MenuLink title="Как добраться" href={home + "route"} />
+          <MenuLink
+            title="Как добраться"
+            detail="Открыть памятку"
+            href={home + "route"}
+          />
           <form
-            className="panel"
+            className="chat-compose"
             onSubmit={(e) => {
               e.preventDefault();
               void send();
             }}
           >
             <label>
-              Сообщение
+              <span className="sr-only">Сообщение</span>
               <textarea
-                placeholder="Написать сообщение…"
+                rows={1}
+                placeholder={admin ? "Написать гостю…" : "Написать хозяину…"}
                 value={text}
                 maxLength={1000}
                 onChange={(e) => setText(e.target.value)}
               />
             </label>
-            <button className="primary" disabled={!text.trim() || busy}>
-              Отправить
+            <button
+              className="primary"
+              disabled={!text.trim() || busy}
+              aria-label="Отправить"
+            >
+              <Icon name="send-message" />
             </button>
           </form>
         </>

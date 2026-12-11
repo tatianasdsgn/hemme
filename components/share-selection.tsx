@@ -1,57 +1,102 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+
 export function ShareSelection({ ids }: { ids: string[] }) {
-  const [open, setOpen] = useState(false),
-    [feedback, setFeedback] = useState("");
-  const href = open
-    ? location.origin + location.pathname + "#shared/" + ids.join(",")
-    : "";
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [href, setHref] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [hint, setHint] = useState("");
+  function open() {
+    setHref(location.origin + location.pathname + "#shared/" + ids.join(","));
+    setCopied(false);
+    setHint("");
+    dialog.current?.showModal();
+  }
   async function copy() {
     try {
       await navigator.clipboard.writeText(href);
-      setFeedback("Ссылка скопирована");
+      setCopied(true);
+      setHint("");
+      return true;
     } catch {
-      setFeedback("Выделите ссылку и скопируйте её.");
+      setHint("Выделите ссылку и скопируйте её.");
+      return false;
     }
   }
-  if (!ids.length) return null;
   return (
     <div className="share-selection">
-      <button
-        className="secondary"
-        onClick={() => {
-          setOpen(!open);
-          setFeedback("");
+      <button className="primary" onClick={open}>
+        Поделиться подборкой
+      </button>
+      <dialog
+        ref={dialog}
+        className="kit-popup share-popup"
+        aria-label={copied ? "Ссылка скопирована" : "Поделиться подборкой"}
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current.close();
         }}
       >
-        {open ? "Закрыть" : "Поделиться подборкой"}
-      </button>
-      {open && (
-        <div className="panel form-panel">
-          <h3>Поделиться подборкой</h3>
-          <p>По ссылке можно посмотреть ваши домики.</p>
-          <label>
-            Ссылка на подборку
-            <input value={href} readOnly onFocus={(e) => e.target.select()} />
-          </label>
-          <button className="primary" onClick={copy}>
-            Скопировать ссылку
-          </button>
-          {typeof navigator.share === "function" && (
+        {copied ? (
+          <section className="copied-panel">
+            <h3 role="status">Ссылка скопирована</h3>
+            {hint && <p>{hint}</p>}
             <button
               className="secondary"
-              onClick={() =>
-                navigator
-                  .share({ title: "Моя подборка Hemme", url: href })
-                  .catch(() => {})
-              }
+              onClick={() => dialog.current?.close()}
+            >
+              Готово
+            </button>
+          </section>
+        ) : (
+          <section>
+            <div className="row">
+              <h3>Поделиться подборкой</h3>
+              <button
+                aria-label="Закрыть"
+                className="kit-icon-button"
+                onClick={() => dialog.current?.close()}
+              >
+                <img src="/hemme/close-panel.svg" alt="" />
+              </button>
+            </div>
+            <p className="muted">По ссылке можно посмотреть вашу подборку</p>
+            <label className="kit-field">
+              Ссылка на подборку
+              <input value={href} readOnly onFocus={(e) => e.target.select()} />
+            </label>
+            <button className="primary" onClick={copy}>
+              Скопировать ссылку
+            </button>
+            <button
+              className="secondary"
+              onClick={async () => {
+                if (typeof navigator.share === "function") {
+                  try {
+                    await navigator.share({
+                      title: "Моя подборка Hemme",
+                      url: href,
+                    });
+                  } catch (err) {
+                    if (
+                      !(
+                        err instanceof DOMException && err.name === "AbortError"
+                      )
+                    )
+                      setHint("Скопируйте ссылку, чтобы отправить подборку.");
+                  }
+                } else if (await copy()) {
+                  setHint(
+                    "Отправьте скопированную ссылку в любом мессенджере.",
+                  );
+                }
+              }}
             >
               Отправить
             </button>
-          )}
-          {feedback && <p role="status">{feedback}</p>}
-        </div>
-      )}
+            {hint && <p role="status">{hint}</p>}
+          </section>
+        )}
+      </dialog>
     </div>
   );
 }

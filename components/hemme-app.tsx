@@ -11,14 +11,18 @@ import { ScreenStatus, usePreviewState } from "./screen-status";
 import { BookingGuest, GuestSummaryList } from "./booking-guest";
 import { GuestProfile } from "./guest-profile";
 import { TripJourney } from "./trip-journey";
-import { searchFilters } from "@/lib/search-filters";
+import { useCabinReviews, CabinReviews } from "./cabin-reviews";
+import { CabinGallery } from "./cabin-gallery";
+import { KitDialog } from "./kit-dialog";
+import { FilterPanel } from "./filter-panel";
+import { EmptyCollection } from "./empty-collection";
+import { matchesFilters, type SearchFilters } from "@/lib/search-filters";
 import { ShareSelection } from "./share-selection";
 import { AccountPanel } from "./account-panel";
 import { useCloudBookings } from "./use-cloud-bookings";
 import { CabinCard, Icon } from "./cabin-card";
 import { CabinAssistant } from "./cabin-assistant";
 import { CabinCalendar } from "./cabin-calendar";
-import { TripFields } from "./trip-fields";
 import {
   cabins,
   features,
@@ -44,14 +48,13 @@ const tabs = [
   ["profile", "profile", "Профиль"],
 ];
 type Sheet =
+  | "location"
   | "dates"
   | "guestData"
   | "adminCalendar"
   | "guests"
   | "filters"
-  | "zoom"
   | "photos"
-  | "info"
   | "terms"
   | null;
 
@@ -102,10 +105,11 @@ export default function HemmeApp() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("");
-  const [draftFilter, setDraftFilter] = useState("");
+  const [filter, setFilter] = useState<SearchFilters>({});
+  const searchAnchor = useRef<HTMLElement | null>(null);
+  const filterButton = useRef<HTMLButtonElement>(null);
   const [searched, setSearched] = useState(false);
-  const [favorites, setFavorites] = useState<string[]>(["pine", "forest"]);
+  const [favorites, setFavorites] = useState<string[]>([]);
   const [localRecords, setRecords] = useState<Booking[]>([]);
   const live = useCloudBookings();
   const records = cloud ? live.records : localRecords;
@@ -127,6 +131,12 @@ export default function HemmeApp() {
   const resultRef = useRef<HTMLElement>(null);
   const [screen, id, tripSection] = route.split("/");
   const cabin = cabins.find((c) => c.id === id);
+  const expanded = screen === "details";
+  const cabinReviews = useCabinReviews(
+    screen === "home" || expanded ? (cabin?.id ?? "pine") : undefined,
+    records,
+    live.account?.id,
+  );
   const collection =
     tripSection === "favorites"
       ? "#favorites"
@@ -144,15 +154,26 @@ export default function HemmeApp() {
       ? "bookings"
       : screen === "shared"
         ? "favorites"
-        : (screen === "home" || screen === "request") && collection
+        : (screen === "home" || expanded || screen === "request") && collection
           ? "favorites"
-          : ["personal", "document", "hostview", "history"].includes(screen)
+          : screen === "profile"
             ? "profile"
-            : screen === "request" || id
-              ? "home"
-              : screen === "admin"
+            : screen === "history" && id !== "profile"
+              ? "bookings"
+              : [
+                    "personal",
+                    "document",
+                    "document-add",
+                    "document-edit",
+                    "hostview",
+                    "history",
+                  ].includes(screen)
                 ? "profile"
-                : screen;
+                : screen === "request" || id
+                  ? "home"
+                  : screen === "admin"
+                    ? "profile"
+                    : screen;
   const validDates =
     !!trip.start && trip.start >= dateKey(new Date()) && trip.end > trip.start;
   useEffect(() => {
@@ -174,7 +195,7 @@ export default function HemmeApp() {
       try {
         if (!cloud) setRecords(readBookings());
         const value = JSON.parse(
-          localStorage.getItem("hemme:favorites:v1") ?? '["pine","forest"]',
+          localStorage.getItem("hemme:favorites:v1") ?? "[]",
         );
         if (Array.isArray(value)) setFavorites(value);
       } catch {
@@ -201,9 +222,9 @@ export default function HemmeApp() {
       setMessage("Не удалось сохранить избранное в браузере.");
     }
   }
-  function openSheet(s: Sheet) {
+  function openSheet(s: Sheet, anchor: HTMLElement | null = null) {
+    searchAnchor.current = anchor;
     setDraft(trip);
-    setDraftFilter(filter);
     setMessage("");
     setSheet(s);
   }
@@ -228,7 +249,7 @@ export default function HemmeApp() {
               : "")
         }
         favorite={favorites.includes(c.id)}
-        toggle={() => toggle(c)}
+        toggle={screen === "shared" ? undefined : () => toggle(c)}
       />
     );
   }
@@ -341,15 +362,18 @@ export default function HemmeApp() {
   }
   const found = cabins.filter(
     (c) =>
-      (!filter ||
-        searchFilters.find((f) => f.label === filter)?.cabins.includes(c.id)) &&
+      matchesFilters(
+        c.id,
+        filter,
+        !cloud && c.id === "pine" ? cabinReviews.mean : null,
+      ) &&
       (!searched ||
         (!isBusy(c.id, trip.start, trip.end) &&
           ("Ленинградская область " + c.name + " " + c.location)
             .toLocaleLowerCase("ru")
             .includes(search.toLocaleLowerCase("ru")))),
   );
-  if (filter === "По цене" || filter.startsWith("До "))
+  if (filter.sort === "По цене" || !!filter.price)
     found.sort((a, b) => a.price - b.price);
   const unavailable = !!cabin && isBusy(cabin.id, trip.start, trip.end);
   function renderRecord(b: Booking, admin: boolean) {
@@ -455,10 +479,20 @@ export default function HemmeApp() {
   const listing = screen === "home" && !id;
   const preview = usePreviewState();
   const formScreen = screen === "request";
+  const collectionEmpty =
+    (screen === "favorites" && (!favorites.length || preview === "empty")) ||
+    (screen === "bookings" && (!visibleRecords.length || preview === "empty"));
+  const singleTrip =
+    screen === "bookings" &&
+    visibleRecords.length === 1 &&
+    visibleRecords[0].status === "approved"
+      ? visibleRecords[0]
+      : null;
   const showStatus =
     (formScreen
       ? preview === "success" || preview === "error"
-      : ["loading", "empty", "error"].includes(preview)) ||
+      : ["loading", "empty", "error"].includes(preview) &&
+        !(preview === "empty" && collectionEmpty)) ||
     (!!cloud && live.loading && ["admin", "bookings"].includes(screen));
   const title =
     (
@@ -471,7 +505,7 @@ export default function HemmeApp() {
         profile: "Профиль",
       } as Record<string, string>
     )[screen] ?? "Поездка";
-  if ((formScreen || (screen === "home" && id)) && !cabin)
+  if ((formScreen || expanded || (screen === "home" && id)) && !cabin)
     return (
       <main className="app-shell">
         <section className="inner state-view">
@@ -508,35 +542,42 @@ export default function HemmeApp() {
               <button
                 type="button"
                 className="filter-button"
+                ref={filterButton}
+                aria-haspopup="dialog"
+                aria-expanded={sheet === "filters"}
                 onClick={() => openSheet("filters")}
               >
                 <Icon name="filters" />
-                Фильтры{filter ? " · 1" : ""}
+                Фильтры
+                {Object.keys(filter).length
+                  ? " · " + Object.keys(filter).length
+                  : ""}
               </button>
               <label className="pill field">
                 <Icon name="search" />
                 <input
                   aria-label="Расположение или домик"
-                  list="hemme-districts"
+                  aria-haspopup="dialog"
+                  aria-expanded={sheet === "location"}
+                  onClick={(e) =>
+                    openSheet("location", e.currentTarget.closest("label"))
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      openSheet("location", e.currentTarget.closest("label"));
+                    }
+                  }}
                   placeholder="Ленинградская область"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </label>
-              <datalist id="hemme-districts">
-                {[
-                  "Приозерский район",
-                  "Выборгский район",
-                  "Карельский перешеек",
-                ].map((d) => (
-                  <option key={d} value={d} />
-                ))}
-              </datalist>
               <div className="search-row">
                 <button
                   type="button"
                   className="pill field"
-                  onClick={() => openSheet("dates")}
+                  onClick={(e) => openSheet("dates", e.currentTarget)}
                 >
                   <Icon name="calendar" />
                   <span>{datesText(trip.start, trip.end)}</span>
@@ -544,7 +585,7 @@ export default function HemmeApp() {
                 <button
                   type="button"
                   className="pill field"
-                  onClick={() => openSheet("guests")}
+                  onClick={(e) => openSheet("guests", e.currentTarget)}
                 >
                   <Icon name="guests" />
                   <span>{guestsText(trip)}</span>
@@ -567,7 +608,7 @@ export default function HemmeApp() {
                   onClick={() => {
                     setQuery("");
                     setSearch("");
-                    setFilter("");
+                    setFilter({});
                     setSearched(false);
                   }}
                 >
@@ -582,9 +623,9 @@ export default function HemmeApp() {
           </section>
         </>
       )}
-      {screen === "home" && cabin && (
+      {(screen === "home" || expanded) && cabin && (
         <>
-          <section className="gallery">
+          <section className={"gallery" + (expanded ? " compact-gallery" : "")}>
             <img
               className="gallery-photo"
               src={"/hemme/" + cabin.gallery[photo] + ".png"}
@@ -593,8 +634,18 @@ export default function HemmeApp() {
             <div className="gallery-tools">
               <a
                 className="round"
-                href={collection ?? "#home"}
-                aria-label={collection ? "Назад к подборке" : "Назад к поиску"}
+                href={
+                  expanded
+                    ? "#home/" + cabin.id + originSuffix
+                    : (collection ?? "#home")
+                }
+                aria-label={
+                  expanded
+                    ? "Назад к домику"
+                    : collection
+                      ? "Назад к подборке"
+                      : "Назад к поиску"
+                }
               >
                 <Icon name="back" />
               </a>
@@ -625,11 +676,19 @@ export default function HemmeApp() {
               ))}
             </div>
           </section>
-          <section className="detail">
+          <section className={"detail" + (expanded ? " expanded-detail" : "")}>
             <div className="handle" />
             <div className="row">
               <h1>{cabin.name}</h1>
-              {id === "pine" && <small>★ 4,5</small>}
+              {cabinReviews.score && (
+                <small
+                  aria-label={
+                    (cloud ? "Ваша оценка " : "Оценка ") + cabinReviews.score
+                  }
+                >
+                  ★ {cabinReviews.score}
+                </small>
+              )}
             </div>
             <p className="muted">
               {id === "pine"
@@ -653,11 +712,35 @@ export default function HemmeApp() {
                 Посмотреть условия
               </button>
             )}
+            {expanded && (
+              <section className="about-house">
+                {id === "pine" && (
+                  <p>До 2 гостей · Заезд с 15:00 · Выезд до 12:00</p>
+                )}
+                <button
+                  className="secondary wide-action"
+                  onClick={() => openSheet("terms")}
+                >
+                  Подробнее
+                </button>
+                <h3>{id === "pine" ? "Дом у озера" : cabin.name}</h3>
+                <p>
+                  {id === "pine"
+                    ? "Деревянный дом на двоих с одной спальней и кухней. Панорамные окна выходят на озеро. С террасы можно спуститься прямо к воде."
+                    : cabin.summary}
+                </p>
+              </section>
+            )}
             <div className="row">
               <h3>Удобства</h3>
-              <button className="text-button" onClick={() => openSheet("info")}>
-                Подробнее о доме
-              </button>
+              {!expanded && (
+                <a
+                  className="text-button"
+                  href={"#details/" + cabin.id + originSuffix}
+                >
+                  Подробнее о доме
+                </a>
+              )}
             </div>
             <div className="amenities">
               {(id === "pine"
@@ -672,6 +755,29 @@ export default function HemmeApp() {
                 </div>
               ))}
             </div>
+            {expanded && (
+              <>
+                <section className="about-house">
+                  <h3>Расположение</h3>
+                  <p>
+                    {id === "pine"
+                      ? "Приозерский район, около 120 км от Санкт-Петербурга. На карте отмечен примерный район базы."
+                      : cabin.location}
+                  </p>
+                  {id === "pine" && (
+                    <a
+                      className="secondary wide-action"
+                      href="https://www.google.com/maps/@?api=1&map_action=map&center=60.69%2C30.05&zoom=12"
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      Открыть карту
+                    </a>
+                  )}
+                </section>
+                <CabinReviews {...cabinReviews} />
+              </>
+            )}
             <div className="booking-bar">
               <div>
                 <h2>от {priceText(cabin.price)}</h2>
@@ -708,12 +814,20 @@ export default function HemmeApp() {
             <h3>Ваша поездка</h3>
             <button
               type="button"
-              className="secondary"
+              className="kit-field"
               onClick={() => openSheet("dates")}
             >
-              <Icon name="calendar" /> Календарь домика
+              <small>Заезд и выезд</small>
+              <span>{datesText(trip.start, trip.end)}</span>
             </button>
-            <TripFields trip={trip} change={setTrip} />
+            <button
+              type="button"
+              className="kit-field"
+              onClick={() => openSheet("guests")}
+            >
+              <small>Гости</small>
+              <span>{guestsText(trip)}</span>
+            </button>
             {(!cloud || live.account) && (
               <div className="booking-guest">
                 <h3>Данные гостя</h3>
@@ -779,9 +893,33 @@ export default function HemmeApp() {
           </form>
         </section>
       )}
-      {(screen === "favorites" || screen === "shared") && (
-        <section className="inner">
-          <h1>{screen === "shared" ? "Подборка по ссылке" : "Избранное"}</h1>
+      {collectionEmpty && (
+        <EmptyCollection bookings={screen === "bookings"} preview={!!preview} />
+      )}
+      {!collectionEmpty && (screen === "favorites" || screen === "shared") && (
+        <section className="kit-collection">
+          <div className="collection-brand">
+            <img
+              src="/hemme/logo-dark.svg"
+              width="65"
+              height="16"
+              alt="Hemme"
+            />
+          </div>
+          <h1>{screen === "shared" ? "Места для отдыха" : "Избранное"}</h1>
+          {screen === "shared" && (
+            <p className="muted collection-caption">
+              Подборка гостя ·{" "}
+              {
+                cabins.filter((c) => (id ?? "").split(",").includes(c.id))
+                  .length
+              }{" "}
+              {cabins.filter((c) => (id ?? "").split(",").includes(c.id))
+                .length === 1
+                ? "вариант"
+                : "варианта"}
+            </p>
+          )}
           {screen === "favorites" && <ShareSelection ids={favorites} />}
           <div className="card-grid">
             {cabins
@@ -793,60 +931,77 @@ export default function HemmeApp() {
               )
               .map(card)}
           </div>
-          {screen === "favorites" && !favorites.length && (
-            <p>Сохраните понравившийся домик, нажав на сердце в каталоге.</p>
-          )}
         </section>
       )}
-      {(screen === "bookings" || screen === "admin") && (
-        <section className="inner">
-          <h1>{screen === "admin" ? "Заявки гостей" : "Мои бронирования"}</h1>
-          {screen === "admin" && canAdmin && (
-            <label className="object-select">
-              Объект администратора
-              <select
-                value={adminCabin}
-                onChange={(e) => setAdminCabin(e.target.value)}
+      {!collectionEmpty && singleTrip && (
+        <TripJourney
+          key={singleTrip.id}
+          booking={singleTrip}
+          user={live.account?.id ?? "demo-guest"}
+          section="overview"
+        />
+      )}
+      {!collectionEmpty &&
+        !singleTrip &&
+        (screen === "bookings" || screen === "admin") && (
+          <section className="inner">
+            {screen === "bookings" && (
+              <div className="collection-brand booking-list-brand">
+                <img
+                  src="/hemme/logo-dark.svg"
+                  width="65"
+                  height="16"
+                  alt="Hemme"
+                />
+              </div>
+            )}
+            <h1>{screen === "admin" ? "Заявки гостей" : "Бронирования"}</h1>
+            {screen === "admin" && canAdmin && (
+              <label className="object-select">
+                Объект администратора
+                <select
+                  value={adminCabin}
+                  onChange={(e) => setAdminCabin(e.target.value)}
+                >
+                  {ownedCabins.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {screen === "admin" && canAdmin && adminCabin && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => openSheet("adminCalendar")}
               >
-                {ownedCabins.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {screen === "admin" && canAdmin && adminCabin && (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => openSheet("adminCalendar")}
-            >
-              Календарь домика
-            </button>
-          )}
-          {screen === "admin" && !canAdmin ? (
-            <p>Войдите под учётной записью администратора объекта.</p>
-          ) : visibleRecords.length ? (
-            visibleRecords
-              .slice()
-              .reverse()
-              .map((b) => renderRecord(b, screen === "admin"))
-          ) : (
-            <div className="panel">
-              <h3>Заявок пока нет</h3>
-              <p>
-                {screen === "admin"
-                  ? "Здесь появятся заявки гостей этого объекта."
-                  : "Выберите домик и отправьте первую заявку."}
-              </p>
-              <a className="primary" href="#home">
-                К домикам
-              </a>
-            </div>
-          )}
-        </section>
-      )}
+                Календарь домика
+              </button>
+            )}
+            {screen === "admin" && !canAdmin ? (
+              <p>Войдите под учётной записью администратора объекта.</p>
+            ) : visibleRecords.length ? (
+              visibleRecords
+                .slice()
+                .reverse()
+                .map((b) => renderRecord(b, screen === "admin"))
+            ) : (
+              <div className="panel">
+                <h3>Заявок пока нет</h3>
+                <p>
+                  {screen === "admin"
+                    ? "Здесь появятся заявки гостей этого объекта."
+                    : "Выберите домик и отправьте первую заявку."}
+                </p>
+                <a className="primary" href="#home">
+                  К домикам
+                </a>
+              </div>
+            )}
+          </section>
+        )}
       {(screen === "trip" || screen === "owner-trip") &&
         (activeBooking ? (
           <TripJourney
@@ -865,12 +1020,20 @@ export default function HemmeApp() {
             <a href="#bookings">К бронированиям</a>
           </section>
         ))}
-      {["profile", "personal", "document", "hostview", "history"].includes(
-        screen,
-      ) && (
+      {[
+        "profile",
+        "personal",
+        "document",
+        "document-add",
+        "document-edit",
+        "hostview",
+        "history",
+      ].includes(screen) && (
         <GuestProfile
           key={live.account?.id ?? "demo"}
           view={screen}
+          scrollToReviews={screen === "profile" && id === "reviews"}
+          historyFromProfile={id === "profile"}
           records={records}
           user={live.account?.id ?? (cloud ? "" : "demo-guest")}
         >
@@ -905,217 +1068,232 @@ export default function HemmeApp() {
           {message}
         </p>
       )}
-      <nav aria-label="Нижнее меню">
-        {tabs.map(([path, icon, label]) => (
-          <a
-            key={path}
-            className={active === path ? "selected" : ""}
-            href={"#" + path}
-            aria-label={label}
-            aria-current={active === path ? "page" : undefined}
-          >
-            <Icon name={icon} />
-          </a>
-        ))}
-      </nav>
-      {sheet && (
-        <Dialog
-          title={
-            {
-              dates: formScreen ? "Даты бронирования" : "Заезд и выезд",
-              adminCalendar: "Занятость домика",
-              guestData: "Данные гостя",
-              guests: "Гости",
-              filters: "Фильтры",
-              photos: "Все фото",
-              zoom: "Фотография домика",
-              info: "Подробнее о доме",
-              terms: "Условия бронирования",
-            }[sheet]
-          }
+      {screen !== "shared" &&
+        screen !== "hostview" &&
+        !(
+          (screen === "trip" || screen === "owner-trip") &&
+          (tripSection?.startsWith("photo") || tripSection === "review")
+        ) && (
+          <nav aria-label="Нижнее меню">
+            {tabs.map(([path, icon, label]) => (
+              <a
+                key={path}
+                className={active === path ? "selected" : ""}
+                href={(preview ? "./#" : "#") + path}
+                aria-label={label}
+                aria-current={active === path ? "page" : undefined}
+              >
+                <Icon name={icon} />
+              </a>
+            ))}
+          </nav>
+        )}
+      {sheet === "filters" && (
+        <FilterPanel
+          value={filter}
+          anchor={filterButton.current}
           close={() => setSheet(null)}
+          apply={(next) => {
+            setFilter(next);
+            setSheet(null);
+            runSearch();
+          }}
+        />
+      )}
+      {sheet === "location" && (
+        <KitDialog
+          title="Расположение"
+          close={() => setSheet(null)}
+          anchor={searchAnchor.current}
         >
-          {sheet === "guestData" && (
-            <BookingGuest
-              confirm={(value) => {
-                setGuestSummary(value);
-                setSheet(null);
-              }}
-            />
-          )}
-          {sheet === "adminCalendar" && (
-            <CabinCalendar isOccupied={(a, b) => isBusy(adminCabin, a, b)} />
-          )}
-          {(sheet === "dates" || sheet === "guests") && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (
-                  !draft.start ||
-                  draft.start < dateKey(new Date()) ||
-                  draft.end <= draft.start
-                ) {
-                  setMessage("Выезд должен быть позже заезда.");
-                  return;
-                }
-                if (
-                  formScreen &&
-                  cabin &&
-                  isBusy(cabin.id, draft.start, draft.end)
-                ) {
-                  setMessage("На эти даты домик занят.");
-                  return;
-                }
-                setTrip(draft);
-                setSheet(null);
-                setMessage("");
-              }}
-            >
-              {sheet === "dates" && (
-                <CabinCalendar
-                  isOccupied={(a, b) =>
-                    !!(formScreen && cabin && isBusy(cabin.id, a, b))
-                  }
-                  selection={{ trip: draft, change: setDraft }}
-                />
-              )}
-              <TripFields trip={draft} change={setDraft} section={sheet} />
-              {message && <p role="alert">{message}</p>}
+          <div className="place-choices">
+            {[
+              ["Ленинградская область", "Все варианты в регионе"],
+              ["Приозерский район", "Озёра и террасы"],
+              ["Выборгский район", "Сосновый лес"],
+              ["Карельский перешеек", "Берег Вуоксы"],
+            ].map(([place, caption]) => (
               <button
-                className="primary"
-                disabled={
-                  sheet === "dates" &&
-                  (!draft.start ||
-                    draft.end <= draft.start ||
-                    !!(
-                      formScreen &&
-                      cabin &&
-                      isBusy(cabin.id, draft.start, draft.end)
-                    ))
-                }
-              >
-                Применить
-              </button>
-            </form>
-          )}
-          {sheet === "filters" && (
-            <>
-              <label>
-                Удобства
-                <select
-                  value={draftFilter}
-                  onChange={(e) => setDraftFilter(e.target.value)}
-                >
-                  <option value="">Все домики</option>
-                  {searchFilters.map((f) => (
-                    <option key={f.label} value={f.label}>
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                className="primary"
-                onClick={() => {
-                  setFilter(draftFilter);
-                  setSheet(null);
-                  runSearch();
-                }}
-              >
-                Показать домики
-              </button>
-            </>
-          )}
-          {sheet === "photos" &&
-            cabin &&
-            cabin.gallery.map((p, index) => (
-              <button
+                key={place}
                 type="button"
-                key={p}
-                aria-label={"Увеличить фото " + (index + 1)}
+                className="kit-history-link"
                 onClick={() => {
-                  setPhoto(index);
-                  setSheet("zoom");
+                  setQuery(place);
+                  setSearch(place);
+                  setSearched(true);
+                  setSheet(null);
                 }}
               >
-                <img
-                  className="sheet-photo"
-                  src={"/hemme/" + p + ".png"}
-                  alt={cabin.name + ", фото " + (index + 1)}
-                />
+                <span>
+                  {place}
+                  <small>{caption}</small>
+                </span>
+                <Icon name="chevron" />
               </button>
             ))}
-          {sheet === "zoom" && cabin && (
-            <>
-              <img
-                className="sheet-photo"
-                src={"/hemme/" + cabin.gallery[photo] + ".png"}
-                alt={cabin.name + ", фото " + (photo + 1)}
+          </div>
+        </KitDialog>
+      )}
+      {sheet === "guests" && (
+        <KitDialog
+          title="Гости"
+          close={() => setSheet(null)}
+          anchor={searchAnchor.current}
+          actionLabel="Готово"
+          action={() => {
+            setTrip(draft);
+            setSheet(null);
+          }}
+        >
+          {(["adults", "children"] as const).map((k) => (
+            <div
+              className="guest-choices"
+              key={k}
+              role="group"
+              aria-label={k === "adults" ? "Взрослые" : "Дети"}
+            >
+              <h3>{k === "adults" ? "Взрослые" : "Дети"}</h3>
+              <div>
+                {Array.from(
+                  new Set([
+                    ...(k === "adults" ? [1, 2, 3, 4] : [0, 1, 2]),
+                    draft[k],
+                  ]),
+                )
+                  .sort((a, b) => a - b)
+                  .map((n) => (
+                    <button
+                      type="button"
+                      key={n}
+                      aria-pressed={draft[k] === n}
+                      onClick={() => setDraft({ ...draft, [k]: n })}
+                    >
+                      {n}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          ))}
+        </KitDialog>
+      )}
+      {sheet === "dates" && (
+        <KitDialog
+          title={formScreen ? "Даты бронирования" : "Даты поездки"}
+          close={() => setSheet(null)}
+          anchor={searchAnchor.current}
+          variant="kit-calendar"
+        >
+          {!formScreen && (
+            <p className="range-caption">
+              <span>Заезд</span>
+              {draft.start.slice(-2) || "—"}
+              <span>Выезд</span>
+              {draft.end.slice(-2) || "—"}
+            </p>
+          )}
+          <CabinCalendar
+            isOccupied={(a, b) =>
+              !!(formScreen && cabin && isBusy(cabin.id, a, b))
+            }
+            selection={{ trip: draft, change: setDraft }}
+          />
+          <button
+            type="button"
+            className="primary"
+            disabled={
+              !draft.start ||
+              draft.start < dateKey(new Date()) ||
+              draft.end <= draft.start ||
+              !!(
+                formScreen &&
+                cabin &&
+                isBusy(cabin.id, draft.start, draft.end)
+              )
+            }
+            onClick={() => {
+              setTrip(draft);
+              setSheet(null);
+            }}
+          >
+            {formScreen
+              ? "Выбрать " + datesText(draft.start, draft.end)
+              : "Применить даты"}
+          </button>
+        </KitDialog>
+      )}
+      {sheet === "photos" && cabin && (
+        <CabinGallery
+          cabin={cabin}
+          index={photo}
+          select={setPhoto}
+          close={() => setSheet(null)}
+        />
+      )}
+      {sheet &&
+        sheet !== "photos" &&
+        sheet !== "filters" &&
+        sheet !== "dates" &&
+        sheet !== "location" &&
+        sheet !== "guests" && (
+          <Dialog
+            title={
+              {
+                adminCalendar: "Занятость домика",
+                guestData: "Данные гостя",
+                terms: "Условия бронирования",
+              }[sheet]
+            }
+            close={() => setSheet(null)}
+          >
+            {sheet === "guestData" && (
+              <BookingGuest
+                confirm={(value) => {
+                  setGuestSummary(value);
+                  setSheet(null);
+                }}
               />
-              <div className="row">
+            )}
+            {sheet === "adminCalendar" && (
+              <CabinCalendar isOccupied={(a, b) => isBusy(adminCabin, a, b)} />
+            )}
+            {sheet === "terms" && (
+              <div className="house-terms">
+                {cabin?.id === "pine" && (
+                  <>
+                    <h3>Для гостей</h3>
+                    <p>Можно приехать с питомцем.</p>
+                    <h3>Заезд и выезд</h3>
+                    <p>
+                      Бесконтактное заселение с 15:00. В день отъезда освободите
+                      домик до 12:00.
+                    </p>
+                    <h3>Во время отдыха</h3>
+                    <p>
+                      После 22:00 сделайте музыку тише. Пользуйтесь мангалом на
+                      площадке рядом с домиком.
+                    </p>
+                  </>
+                )}
+                <h3>Оплата и отмена</h3>
+                <p>
+                  Уточните условия оплаты и отмены у собственника до
+                  подтверждения бронирования.
+                </p>
+                <h3>Подтверждение заявки</h3>
+                <p>
+                  Отправьте заявку с датами поездки. Администратор проверит
+                  доступность домика и подтвердит бронирование.
+                </p>
                 <button
-                  className="secondary"
-                  disabled={photo === 0}
-                  onClick={() => setPhoto(photo - 1)}
+                  className="secondary wide-action"
+                  onClick={() => setSheet(null)}
                 >
-                  Назад
-                </button>
-                <span aria-live="polite">
-                  {photo + 1} / {cabin.gallery.length}
-                </span>
-                <button
-                  className="secondary"
-                  disabled={photo === cabin.gallery.length - 1}
-                  onClick={() => setPhoto(photo + 1)}
-                >
-                  Далее
+                  Закрыть
                 </button>
               </div>
-              <button
-                className="text-button"
-                onClick={() => setSheet("photos")}
-              >
-                Все фото
-              </button>
-            </>
-          )}
-          {sheet === "info" && cabin && (
-            <>
-              <h3>{cabin.name}</h3>
-              <p>{cabin.location}</p>
-              <p>{cabin.summary}</p>
-            </>
-          )}
-          {sheet === "terms" && (
-            <div className="house-terms">
-              {cabin?.id === "pine" && (
-                <>
-                  <h3>Заезд и выезд</h3>
-                  <p>
-                    Бесконтактное заселение с 15:00. В день отъезда освободите
-                    домик до 12:00.
-                  </p>
-                  <h3>Во время отдыха</h3>
-                  <p>
-                    После 22:00 сделайте музыку тише. Пользуйтесь мангалом на
-                    площадке рядом с домиком.
-                  </p>
-                </>
-              )}
-              <h3>Оплата и отмена</h3>
-              <p>
-                Уточните условия оплаты и отмены у собственника до подтверждения
-                бронирования.
-              </p>
-              <h3>Подтверждение заявки</h3>
-              <p>
-                Отправьте заявку с датами поездки. Администратор проверит
-                доступность домика и подтвердит бронирование.
-              </p>
-            </div>
-          )}
-        </Dialog>
-      )}
+            )}
+          </Dialog>
+        )}
     </main>
   );
 }

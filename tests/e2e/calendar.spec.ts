@@ -22,7 +22,7 @@ test("календарь блокирует занятые ночи и разр�
     );
   });
   await page.goto("/#request/pine");
-  await page.getByRole("button", { name: "Календарь домика" }).click();
+  await page.getByRole("button", { name: /^Заезд и выезд/ }).click();
   const day = (n: number) =>
     page.getByRole("button", { name: new RegExp("^" + n + " февраля 2027") });
   await expect(day(12)).toBeDisabled();
@@ -31,13 +31,10 @@ test("календарь блокирует занятые ночи и разр�
   await expect(day(12)).toBeEnabled();
   await expect(day(13)).toBeDisabled();
   await day(12).click();
-  await page.getByRole("button", { name: "Применить", exact: true }).click();
-  await expect(page.getByLabel("Заезд", { exact: true })).toHaveValue(
-    "2027-02-11",
-  );
-  await expect(page.getByLabel("Выезд", { exact: true })).toHaveValue(
-    "2027-02-12",
-  );
+  await page.getByRole("button", { name: /^Выбрать 11–12 февраля/ }).click();
+  await expect(
+    page.getByRole("button", { name: /^Заезд и выезд/ }),
+  ).toContainText("11–12 февраля");
   await expect(
     page.getByRole("button", { name: "Отправить заявку" }),
   ).toBeEnabled();

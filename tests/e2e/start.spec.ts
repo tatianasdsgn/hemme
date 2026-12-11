@@ -26,7 +26,9 @@ test("гость отправляет заявку, администратор �
   await page.getByLabel("Объект администратора").selectOption("pine");
   await page.getByRole("button", { name: "Подтвердить", exact: true }).click();
   await page.getByRole("link", { name: "Мои бронирования" }).click();
-  await expect(page.getByText("Подтверждена", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Поездка подтверждена", { exact: true }),
+  ).toBeVisible();
   await page.goto("/#request/pine");
   await expect(
     page.getByRole("button", { name: "Отправить заявку" }),
@@ -37,9 +39,7 @@ test("поиск, избранное и отказ работают в моби�
   page,
 }) => {
   await page.goto("/");
-  await page
-    .getByLabel("Расположение или домик")
-    .fill("скалах");
+  await page.getByLabel("Расположение или домик").fill("скалах");
   await page.getByRole("button", { name: "Найти", exact: true }).click();
   await expect(page.locator(".cabin-card")).toHaveCount(1);
   await page.getByRole("button", { name: "В избранное: На скалах" }).click();

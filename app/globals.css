@@ -776,19 +776,44 @@ textarea {
 }
 .route-map img {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  object-fit: fill;
+}
+.route-map .map-base {
+  left: 23.6%;
+  top: 0;
+  width: 76.4%;
   height: 100%;
-  object-fit: contain;
+}
+.route-map .map-land {
+  left: 0;
+  top: 73px;
+  width: 49%;
+  height: 50px;
+}
+.route-map .map-path {
+  left: calc(48.8% - 17px);
+  top: 58px;
+  width: 34px;
+  height: 34px;
+}
+.route-map .map-area {
+  left: calc(48.8% - 6px);
+  top: 69px;
+  width: 12px;
+  height: 12px;
 }
 .route-map span {
   position: absolute;
-  top: 44%;
-  left: 44%;
+  top: 59px;
+  left: 53.7%;
+  height: 31px;
+  display: grid;
+  place-items: center;
   background: var(--color-surface);
-  padding: var(--space-8) var(--space-14);
-  border-radius: var(--radius-card);
-  font-size: var(--text-caption);
+  padding-inline: 12px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-small);
+  font-weight: 500;
 }
 .guide-photo {
   width: 100%;
@@ -938,4 +963,783 @@ textarea {
 .house-terms {
   display: grid;
   gap: var(--space-8);
+}
+
+.filter-panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: var(--space-16);
+  border: 1px solid var(--color-list);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+.filter-panel[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+.filter-panel::backdrop {
+  background: transparent;
+}
+.filter-heading,
+.filter-caption,
+.filter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+.filter-heading h2 {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+}
+.filter-heading button {
+  padding: var(--space-8) var(--space-20);
+  min-height: 40px;
+  font-weight: 500;
+}
+.filter-groups {
+  height: 384px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.filter-groups::-webkit-scrollbar {
+  display: none;
+}
+.filter-groups > div + div {
+  margin-top: var(--space-24);
+}
+.filter-caption h3 {
+  font-size: var(--text-body);
+  line-height: var(--leading-20);
+  font-weight: 600;
+}
+.filter-caption small {
+  color: var(--color-secondary);
+  font-size: var(--text-caption);
+  line-height: 16px;
+  font-weight: 500;
+}
+.filter-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+.filter-options button {
+  font-size: var(--text-small);
+  line-height: var(--leading-18);
+  font-weight: 500;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-pill);
+  background: var(--color-canvas);
+}
+.filter-options .is-selected,
+.filter-actions button:first-child {
+  background: var(--color-soft);
+}
+.filter-actions button {
+  padding: var(--space-12) var(--space-24);
+  min-height: 48px;
+  border-radius: var(--radius-pill);
+  font-weight: 500;
+  line-height: var(--leading-20);
+}
+.filter-actions button:last-child {
+  flex: 1;
+  background: var(--color-accent);
+}
+.kit-collection {
+  padding: var(--space-20) var(--space-16) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.collection-brand {
+  padding: 0 0 var(--space-20) var(--space-16);
+}
+.collection-brand img {
+  width: 65px;
+  height: 16px;
+}
+.empty-art {
+  align-self: center;
+  width: min(264px, 100%);
+  height: auto;
+  aspect-ratio: 264/290;
+}
+.empty-action {
+  padding: var(--space-24) 0 var(--space-16);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-16);
+  text-align: center;
+}
+.empty-action .primary {
+  width: min(326px, 100%);
+  min-height: 48px;
+}
+.kit-history-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 58px;
+  padding: var(--space-4) var(--space-16);
+  border-radius: var(--radius-16);
+  background: var(--color-surface);
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: var(--leading-20);
+}
+.kit-history-link small {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-secondary);
+  font-size: var(--text-caption);
+  font-weight: 400;
+  line-height: 16px;
+}
+.kit-collection .share-selection > button {
+  width: 100%;
+  min-height: 48px;
+  background: var(--color-accent);
+}
+.kit-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(calc(100% - 32px), 448px);
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  border: 1px solid var(--color-list);
+  border-radius: var(--radius-card);
+  padding: var(--space-16);
+  overflow: auto;
+}
+.kit-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+.kit-dialog.kit-anchored {
+  margin: 0;
+  inset: auto;
+}
+.kit-dialog.kit-anchored::backdrop {
+  background: transparent;
+}
+.kit-dialog.filter-panel {
+  overflow: hidden;
+}
+.kit-dialog:not(.filter-panel) > .primary,
+.kit-popup .primary,
+.kit-popup .secondary {
+  width: 100%;
+  min-height: 48px;
+}
+.place-choices {
+  display: grid;
+  gap: var(--space-8);
+}
+.place-choices button {
+  text-align: left;
+  width: 100%;
+}
+.place-choices button:first-child {
+  margin-bottom: var(--space-16);
+}
+.guest-choices h3 {
+  font-size: var(--text-body);
+  line-height: var(--leading-20);
+  margin-bottom: var(--space-8);
+}
+.guest-choices > div {
+  display: flex;
+  gap: var(--space-8);
+}
+.guest-choices button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--color-canvas);
+  font-weight: 500;
+}
+.guest-choices button[aria-pressed="true"] {
+  background: var(--color-soft);
+}
+.kit-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  min-height: 64px;
+  text-align: left;
+  justify-content: center;
+  background: var(--color-canvas);
+  border-radius: var(--radius-16);
+  padding: var(--space-12) var(--space-16);
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.kit-field small,
+.kit-field label {
+  font-size: var(--text-caption);
+  line-height: 16px;
+  color: var(--color-secondary);
+  font-weight: 400;
+}
+.kit-field input,
+.kit-field textarea {
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--color-ink);
+}
+.share-selection {
+  margin: 0;
+}
+.kit-popup {
+  inset: 60px 0 auto;
+  margin: 0 auto;
+  width: min(calc(100% - 32px), 448px);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-list);
+  box-shadow: 0 6px 18px rgb(0 0 0/0.14);
+}
+.kit-popup section {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16);
+}
+.kit-popup::backdrop {
+  background: transparent;
+}
+.kit-popup .muted,
+.collection-caption {
+  font-size: var(--text-small);
+  line-height: var(--leading-18);
+}
+.kit-popup .secondary {
+  background: var(--color-soft);
+}
+.kit-icon-button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+.kit-icon-button img {
+  width: 24px;
+  height: 24px;
+}
+.collection-caption {
+  margin-top: -12px;
+}
+.kit-calendar .month-calendar {
+  margin: 0;
+  gap: var(--space-8);
+}
+.kit-calendar .calendar-day {
+  min-height: 30px;
+  background-color: var(--color-canvas);
+}
+.kit-calendar .calendar-day.endpoint {
+  background-color: var(--color-accent);
+  box-shadow: none;
+}
+.kit-calendar .calendar-day.in-stay {
+  background-color: var(--color-soft);
+}
+.range-caption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-weight: 600;
+}
+.range-caption span {
+  background: var(--color-canvas);
+  border-radius: var(--radius-pill);
+  padding: var(--space-8) var(--space-12);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+.inner > img:first-child {
+  width: 65px;
+  height: 16px;
+}
+.inner > .muted,
+.chat-contact p {
+  font-size: var(--text-small);
+  line-height: var(--leading-18);
+}
+.profile-profile > h1,
+.journey-overview > h1 {
+  margin-top: 36px;
+}
+.profile-profile .identity {
+  height: 84px;
+}
+.profile-fields label.kit-field > input {
+  background: transparent;
+  font: 500 16px/20px var(--font-sans);
+  color: var(--color-ink);
+}
+.profile-fields {
+  gap: var(--space-12);
+}
+.profile-fields .primary,
+.document-card a,
+.wide-action {
+  width: 100%;
+  min-height: 48px;
+}
+.document-card .secondary {
+  background: var(--color-soft);
+}
+.document-card .status {
+  justify-self: start;
+}
+.profile-view .history-row {
+  height: 92px;
+  padding: var(--space-8);
+  border-radius: var(--radius-card);
+}
+.profile-view .history-row img {
+  width: 90px;
+  height: 76px;
+  border-radius: var(--radius-16);
+  object-fit: cover;
+}
+.profile-profile .menu-row,
+.journey .menu-row {
+  min-height: 58px;
+}
+.profile-hostview {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--space-16);
+  background: var(--color-ink);
+}
+.profile-hostview > img {
+  display: none;
+}
+
+.profile-hostview .panel {
+  margin: 0;
+}
+.journey-overview .stage-bar {
+  gap: var(--space-12);
+  padding: var(--space-16);
+  margin: var(--space-16) 0;
+}
+.journey-overview .stage-bar h3 {
+  font-size: var(--text-body);
+  line-height: var(--leading-20);
+}
+.stay-card .primary,
+.journey-advance,
+.journey .form-panel .secondary {
+  width: 100%;
+  min-height: 48px;
+}
+.journey-chat-link {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  font-weight: 500;
+  text-align: center;
+}
+.journey-overview.completed .stay-card {
+  background: transparent;
+}
+.journey-overview.completed .stay-card > img,
+.journey-overview.completed .stay-card .card-copy {
+  border-radius: var(--radius-card);
+}
+.journey-overview.completed .stay-card .card-copy {
+  margin-top: var(--space-16);
+  background: var(--color-surface);
+}
+.journey-route .panel a:has(.guide-photo) {
+  display: block;
+  position: relative;
+}
+.photo-expand,
+.map-source {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-caption);
+}
+.photo-expand {
+  color: white;
+  background: var(--color-ink);
+}
+.map-source {
+  background: var(--color-surface);
+}
+.photo-screen {
+  position: fixed;
+  inset: 0;
+  max-width: 480px;
+  margin: auto;
+  z-index: 5;
+  display: grid;
+  grid-template-rows: 112px 1fr 94px;
+  background: var(--color-ink);
+  color: white;
+}
+.photo-screen header,
+.photo-screen footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-16);
+}
+.photo-screen header {
+  align-self: end;
+  min-height: 60px;
+}
+.photo-screen header a {
+  padding: var(--space-8);
+  filter: brightness(0) invert(1);
+}
+.photo-screen footer {
+  justify-content: center;
+}
+.photo-screen.zoomed footer {
+  justify-content: space-between;
+}
+.photo-screen .secondary {
+  color: var(--color-ink);
+}
+.photo-viewport {
+  display: flex;
+  align-items: center;
+  overflow: auto;
+}
+.photo-viewport img {
+  width: 100%;
+}
+.zoomed .photo-viewport img {
+  max-width: none;
+  height: 100%;
+  width: auto;
+}
+.journey-review .stars {
+  gap: var(--space-4);
+}
+.journey-review .stars button {
+  min-width: 0;
+  width: 48px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+.journey-review > .primary {
+  width: 100%;
+  min-height: 48px;
+}
+.journey-checkout .form-panel .secondary {
+  background: var(--color-soft);
+}
+.chat-contact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin: var(--space-24) 0 var(--space-16);
+}
+.chat-contact .back {
+  margin: 0;
+  width: 36px;
+}
+.chat-contact > span {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-soft);
+  font-weight: 600;
+}
+.chat-contact p {
+  color: var(--color-secondary);
+}
+.chat-lines {
+  min-height: 0;
+  padding: var(--space-8) 0;
+  gap: var(--space-12);
+}
+.chat-item {
+  display: flex;
+  flex-direction: column;
+}
+.chat-date {
+  display: block;
+  text-align: center;
+  margin-bottom: var(--space-16);
+}
+.chat-item .bubble,
+.journey-chat .menu-row {
+  max-width: 74%;
+}
+.journey.journey-chat {
+  display: block;
+  text-align: left;
+  font-weight: 400;
+  padding-bottom: 90px;
+}
+.chat-compose {
+  position: fixed;
+  z-index: 3;
+  bottom: max(94px, calc(env(safe-area-inset-bottom) + 70px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 32px), 448px);
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.chat-compose label {
+  flex: 1;
+  min-width: 0;
+}
+.chat-compose textarea {
+  display: block;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  resize: none;
+  background: var(--color-surface);
+  border: 0;
+  border-radius: var(--radius-18);
+  padding: var(--space-12) var(--space-16);
+  font-size: var(--text-body);
+}
+.chat-compose button.primary {
+  min-height: 40px;
+  width: 40px;
+  padding: 0;
+  flex: none;
+}
+
+.app-shell:has(.profile-hostview) {
+  padding-bottom: 0;
+  background: var(--color-ink);
+}
+.guest-preview {
+  gap: var(--space-16);
+}
+.guest-preview h1 {
+  font-size: 20px;
+  line-height: 26px;
+}
+.guest-wishes {
+  display: grid;
+  gap: var(--space-4);
+}
+.guest-wishes h3 {
+  font-size: var(--text-body);
+}
+.guide-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: var(--radius-8);
+  background: var(--color-soft);
+  vertical-align: middle;
+}
+.guide-icon img {
+  width: 20px;
+  height: 20px;
+}
+.menu-row:has(.guide-icon) > span:nth-child(2) {
+  flex: 1;
+}
+.journey-route h3:has(.guide-icon),
+.journey-checkout h3,
+.check-panel h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.journey-route .panel > div + div {
+  margin-top: var(--space-16);
+}
+.journey-route .guide-photo {
+  height: 172px;
+}
+.guide-link {
+  position: relative;
+}
+.trip-footer-actions {
+  display: flex;
+  gap: var(--space-4);
+}
+.trip-footer-actions a {
+  flex: 1;
+  min-height: 40px;
+  padding-inline: var(--space-8);
+}
+.trip-footer-actions .secondary {
+  background: var(--color-soft);
+}
+.check-progress {
+  display: grid;
+  gap: var(--space-8);
+  margin: var(--space-16) 0;
+}
+.check-progress .row {
+  color: var(--color-secondary);
+}
+.check-progress > div:last-child,
+.code-cells {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+}
+.check-progress span {
+  height: 4px;
+  background: var(--color-soft);
+  border-radius: var(--radius-pill);
+}
+.check-progress span.done {
+  background: var(--color-ink);
+}
+.code-cells {
+  gap: var(--space-8);
+}
+.code-cells span {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  background: var(--color-canvas);
+  border-radius: var(--radius-16);
+  font-size: var(--text-large);
+}
+.check-panel > .primary,
+.check-panel > .secondary {
+  width: 100%;
+  min-height: 48px;
+}
+.journey-checkout .kit-field textarea {
+  height: 32px;
+  min-height: 32px;
+  resize: none;
+}
+.journey .journey-advance {
+  margin-top: var(--space-8);
+}
+.full-gallery {
+  inset: 0;
+  width: min(100%, 480px);
+  height: 100dvh;
+  max-height: none;
+  margin: auto;
+  border-radius: 0;
+  color: white;
+  background: var(--color-ink);
+  overflow: hidden;
+}
+.gallery-image-area,
+.full-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gallery-image-area {
+  touch-action: pan-y;
+  position: relative;
+}
+.previous-photo,
+.next-photo {
+  position: absolute;
+  top: 60px;
+  bottom: 0;
+  width: 50%;
+}
+.previous-photo {
+  left: 0;
+}
+.next-photo {
+  right: 0;
+}
+.close-gallery {
+  position: absolute;
+  top: 60px;
+  left: 16px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  filter: brightness(0) invert(1) drop-shadow(0 1px 2px #282828);
+}
+.full-gallery .dots {
+  bottom: 32px;
+}
+.empty-collection ~ nav {
+  left: calc(50% - 1.5px);
+}
+
+.compact-gallery {
+  height: 154px;
+}
+.compact-gallery .dots {
+  display: none;
+}
+.expanded-detail {
+  padding-bottom: 92px;
+}
+.about-house,
+.cabin-reviews {
+  display: grid;
+  gap: var(--space-12);
+  margin: var(--space-24) 0;
+}
+.cabin-reviews .panel {
+  margin: 0;
+}
+.about-house .secondary + h3 {
+  margin-top: var(--space-12);
+}
+.expanded-detail .booking-bar {
+  position: sticky;
+  bottom: 88px;
+  padding: var(--space-12) 0;
+  background: var(--color-canvas);
+}
+.full-gallery .dots {
+  height: 28px;
+  gap: 0;
+  padding: 0 var(--space-3);
+}
+.full-gallery .dots button {
+  width: 24px;
+  height: 28px;
+}
+
+.guide-icon img {
+  filter: brightness(0);
+}
+.journey-checkout .form-panel label.kit-field {
+  display: flex;
+  align-items: stretch;
+}
+
+.kit-popup .copied-panel {
+  text-align: center;
+  gap: var(--space-16);
 }

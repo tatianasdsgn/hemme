@@ -1,55 +1,61 @@
-// Наборы из вариантов поиска в UI kit. Результаты уточнены по карточке «Соснового берега».
-export const searchFilters: { label: string; cabins: string[] }[] = [
+export const filterGroups = [
   {
-    label: "До 8 000 ₽",
-    cabins: ["forest"],
+    id: "price",
+    title: "Цена за ночь",
+    any: "Любой",
+    options: ["До 8 000 ₽", "До 9 000 ₽"],
+  },
+  { id: "type", title: "Тип жилья", any: "Любой", options: ["Дом", "А-фрейм"] },
+  {
+    id: "rating",
+    title: "Оценка гостей",
+    any: "Любая",
+    options: ["От 4,5", "От 4,8"],
   },
   {
-    label: "До 9 000 ₽",
-    cabins: ["forest", "pine"],
+    id: "amenities",
+    title: "Удобства",
+    any: "Любое",
+    options: ["Кухня", "Баня", "Wi-Fi", "Сапы"],
   },
   {
-    label: "Домик",
-    cabins: ["pine", "forest"],
+    id: "conditions",
+    title: "Условия проживания",
+    any: "Любые",
+    options: ["С питомцем", "Самозаезд"],
   },
   {
-    label: "А-фрейм",
-    cabins: ["rock"],
+    id: "sort",
+    title: "Сортировка",
+    any: "Рекомендуемые",
+    options: ["По цене"],
   },
-  {
-    label: "От 4,5",
-    cabins: ["pine", "forest", "rock"],
-  },
-  {
-    label: "От 4,8",
-    cabins: ["rock"],
-  },
-  {
-    label: "Кухня",
-    cabins: ["pine", "forest"],
-  },
-  {
-    label: "Баня",
-    cabins: ["forest"],
-  },
-  {
-    label: "Wi-Fi",
-    cabins: ["forest", "pine"],
-  },
-  {
-    label: "Сапы",
-    cabins: ["rock"],
-  },
-  {
-    label: "С питомцем",
-    cabins: ["pine", "forest"],
-  },
-  {
-    label: "Самозаезд",
-    cabins: ["pine", "rock"],
-  },
-  {
-    label: "По цене",
-    cabins: ["forest", "pine", "rock"],
-  },
-];
+] as const;
+export type FilterGroupId = (typeof filterGroups)[number]["id"];
+export type SearchFilters = Partial<Record<FilterGroupId, string>>;
+const results: Record<string, readonly string[]> = {
+  "До 8 000 ₽": ["forest"],
+  "До 9 000 ₽": ["forest", "pine"],
+  Дом: ["pine", "forest"],
+  "А-фрейм": ["rock"],
+  "От 4,5": ["pine", "forest", "rock"],
+  "От 4,8": ["rock"],
+  Кухня: ["pine", "forest"],
+  Баня: ["forest"],
+  "Wi-Fi": ["pine", "forest"],
+  Сапы: ["rock"],
+  "С питомцем": ["pine", "forest"],
+  Самозаезд: ["pine", "rock"],
+};
+export function matchesFilters(
+  id: string,
+  filters: SearchFilters,
+  rating: number | null = null,
+) {
+  return filterGroups.every((group) => {
+    const choice = filters[group.id];
+    if (group.id === "rating" && choice && rating !== null)
+      return rating >= (choice === "От 4,8" ? 4.8 : 4.5);
+    return !choice || group.id === "sort" || results[choice]?.includes(id);
+  });
+}
