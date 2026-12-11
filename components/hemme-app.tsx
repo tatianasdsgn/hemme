@@ -120,7 +120,7 @@ export default function HemmeApp() {
   const [busy, setBusy] = useState(false);
   const resultRef = useRef<HTMLElement>(null);
   const [screen, id, tripSection] = route.split("/");
-  const cabin = cabins.find((c) => c.id === id) ?? cabins[0];
+  const cabin = cabins.find((c) => c.id === id);
   const active =
     screen === "trip" || screen === "owner-trip"
       ? "bookings"
@@ -230,6 +230,7 @@ export default function HemmeApp() {
   }
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (!cabin) return;
     void updateRecords(
       (all) => {
         if (!validDates || occupied(all, cabin.id, trip.start, trip.end))
@@ -312,7 +313,7 @@ export default function HemmeApp() {
   );
   if (filter === "По цене" || filter.startsWith("До "))
     found.sort((a, b) => a.price - b.price);
-  const unavailable = isBusy(cabin.id, trip.start, trip.end);
+  const unavailable = !!cabin && isBusy(cabin.id, trip.start, trip.end);
   function renderRecord(b: Booking, admin: boolean) {
     const c = cabins.find((c) => c.id === b.cabin)!;
     const clash = isBusy(b.cabin, b.start, b.end);
@@ -422,7 +423,7 @@ export default function HemmeApp() {
   const title =
     (
       {
-        home: id ? cabin.name : "Где остановиться",
+        home: cabin?.name ?? "Где остановиться",
         request: "Оформление брони",
         bookings: "Мои бронирования",
         admin: "Заявки гостей",
@@ -430,6 +431,21 @@ export default function HemmeApp() {
         profile: "Профиль",
       } as Record<string, string>
     )[screen] ?? "Поездка";
+  if ((formScreen || (screen === "home" && id)) && !cabin)
+    return (
+      <main className="app-shell">
+        <section className="inner state-view">
+          <h1>Домик не найден</h1>
+          <p>
+            По этой ссылке больше нельзя открыть домик. Выберите другой в
+            каталоге.
+          </p>
+          <a className="primary" href="#home">
+            Вернуться в каталог
+          </a>
+        </section>
+      </main>
+    );
   if (showStatus)
     return (
       <main className="app-shell">
@@ -522,7 +538,7 @@ export default function HemmeApp() {
           </section>
         </>
       )}
-      {screen === "home" && id && (
+      {screen === "home" && cabin && (
         <>
           <section className="gallery">
             <img
@@ -627,7 +643,7 @@ export default function HemmeApp() {
           </section>
         </>
       )}
-      {screen === "request" && (
+      {formScreen && cabin && (
         <section className="inner">
           <img src="/hemme/logo-dark.svg" alt="Hemme" />
           <a
@@ -929,6 +945,7 @@ export default function HemmeApp() {
             </>
           )}
           {sheet === "photos" &&
+            cabin &&
             cabin.gallery.map((p) => (
               <img
                 className="sheet-photo"
@@ -937,7 +954,7 @@ export default function HemmeApp() {
                 alt={cabin.name}
               />
             ))}
-          {sheet === "info" && (
+          {sheet === "info" && cabin && (
             <>
               <h3>{cabin.name}</h3>
               <p>{cabin.location}</p>
