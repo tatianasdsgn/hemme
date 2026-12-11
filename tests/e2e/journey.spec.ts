@@ -59,7 +59,9 @@ test("путь гостя от подтверждения до опублико�
   await page.getByRole("link", { name: "Профиль", exact: true }).click();
   await expect(page.getByText("Тихо у озера.", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: /История поездок/ }).click();
-  await expect(page.getByRole("heading", { name: "История поездок", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "История поездок", exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Сосновый берег", exact: true }),
   ).toBeVisible();
@@ -95,5 +97,24 @@ test("ожидающую заявку можно изменить и отмен�
   await page.getByRole("button", { name: "Отменить заявку" }).click();
   await expect(
     page.getByRole("heading", { name: "Заявок пока нет" }),
+  ).toBeVisible();
+});
+
+test("из галереи выбранного домика можно вернуться в свою подборку", async ({
+  page,
+}) => {
+  await page.goto("/#favorites");
+  await page
+    .getByRole("link", { name: "Открыть домик «Сосновый берег»" })
+    .click();
+  await page.getByRole("button", { name: "Все фото", exact: true }).click();
+  await page.getByRole("button", { name: "Увеличить фото 2" }).click();
+  await expect(page.getByRole("dialog").getByText("2 / 3")).toBeVisible();
+  await page.getByRole("button", { name: "Далее", exact: true }).click();
+  await expect(page.getByRole("dialog").getByText("3 / 3")).toBeVisible();
+  await page.getByRole("button", { name: "Закрыть", exact: true }).click();
+  await page.getByRole("link", { name: "Назад к подборке" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Избранное", exact: true }),
   ).toBeVisible();
 });

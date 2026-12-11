@@ -6,16 +6,18 @@ export function CabinCard({
   cabin,
   favorite,
   toggle,
+  detailHref,
 }: {
   cabin: Cabin;
   favorite?: boolean;
   toggle?: () => void;
+  detailHref?: string;
 }) {
   return (
     <article className="cabin-card">
       <a
         className="card-link"
-        href={"#home/" + cabin.id}
+        href={detailHref ?? "#home/" + cabin.id}
         aria-label={"Открыть домик «" + cabin.name + "»"}
       >
         <img

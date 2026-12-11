@@ -49,6 +49,7 @@ type Sheet =
   | "adminCalendar"
   | "guests"
   | "filters"
+  | "zoom"
   | "photos"
   | "info"
   | "terms"
@@ -126,18 +127,32 @@ export default function HemmeApp() {
   const resultRef = useRef<HTMLElement>(null);
   const [screen, id, tripSection] = route.split("/");
   const cabin = cabins.find((c) => c.id === id);
+  const collection =
+    tripSection === "favorites"
+      ? "#favorites"
+      : tripSection?.startsWith("shared:")
+        ? "#shared/" +
+          tripSection
+            .slice(7)
+            .split(",")
+            .filter((item) => cabins.some((c) => c.id === item))
+            .join(",")
+        : null;
+  const originSuffix = collection && tripSection ? "/" + tripSection : "";
   const active =
     screen === "trip" || screen === "owner-trip"
       ? "bookings"
       : screen === "shared"
         ? "favorites"
-        : ["personal", "document", "hostview", "history"].includes(screen)
-          ? "profile"
-          : screen === "request" || id
-            ? "home"
-            : screen === "admin"
-              ? "profile"
-              : screen;
+        : (screen === "home" || screen === "request") && collection
+          ? "favorites"
+          : ["personal", "document", "hostview", "history"].includes(screen)
+            ? "profile"
+            : screen === "request" || id
+              ? "home"
+              : screen === "admin"
+                ? "profile"
+                : screen;
   const validDates =
     !!trip.start && trip.start >= dateKey(new Date()) && trip.end > trip.start;
   useEffect(() => {
@@ -203,6 +218,15 @@ export default function HemmeApp() {
       <CabinCard
         key={c.id}
         cabin={c}
+        detailHref={
+          "#home/" +
+          c.id +
+          (screen === "favorites"
+            ? "/favorites"
+            : screen === "shared"
+              ? "/shared:" + (id ?? "")
+              : "")
+        }
         favorite={favorites.includes(c.id)}
         toggle={() => toggle(c)}
       />
@@ -567,7 +591,11 @@ export default function HemmeApp() {
               alt={cabin.name}
             />
             <div className="gallery-tools">
-              <a className="round" href="#home" aria-label="Назад к поиску">
+              <a
+                className="round"
+                href={collection ?? "#home"}
+                aria-label={collection ? "Назад к подборке" : "Назад к поиску"}
+              >
                 <Icon name="back" />
               </a>
               <button
@@ -655,7 +683,7 @@ export default function HemmeApp() {
                   setEditId(null);
                   setComment("");
                 }}
-                href={"#request/" + cabin.id}
+                href={"#request/" + cabin.id + originSuffix}
               >
                 Забронировать
               </a>
@@ -668,7 +696,7 @@ export default function HemmeApp() {
           <img src="/hemme/logo-dark.svg" alt="Hemme" />
           <a
             className="back"
-            href={"#home/" + cabin.id}
+            href={"#home/" + cabin.id + originSuffix}
             aria-label="Назад к домику"
           >
             <Icon name="back-dark" />
@@ -900,6 +928,7 @@ export default function HemmeApp() {
               guests: "Гости",
               filters: "Фильтры",
               photos: "Все фото",
+              zoom: "Фотография домика",
               info: "Подробнее о доме",
               terms: "Условия бронирования",
             }[sheet]
@@ -999,14 +1028,57 @@ export default function HemmeApp() {
           )}
           {sheet === "photos" &&
             cabin &&
-            cabin.gallery.map((p) => (
+            cabin.gallery.map((p, index) => (
+              <button
+                type="button"
+                key={p}
+                aria-label={"Увеличить фото " + (index + 1)}
+                onClick={() => {
+                  setPhoto(index);
+                  setSheet("zoom");
+                }}
+              >
+                <img
+                  className="sheet-photo"
+                  src={"/hemme/" + p + ".png"}
+                  alt={cabin.name + ", фото " + (index + 1)}
+                />
+              </button>
+            ))}
+          {sheet === "zoom" && cabin && (
+            <>
               <img
                 className="sheet-photo"
-                key={p}
-                src={"/hemme/" + p + ".png"}
-                alt={cabin.name}
+                src={"/hemme/" + cabin.gallery[photo] + ".png"}
+                alt={cabin.name + ", фото " + (photo + 1)}
               />
-            ))}
+              <div className="row">
+                <button
+                  className="secondary"
+                  disabled={photo === 0}
+                  onClick={() => setPhoto(photo - 1)}
+                >
+                  Назад
+                </button>
+                <span aria-live="polite">
+                  {photo + 1} / {cabin.gallery.length}
+                </span>
+                <button
+                  className="secondary"
+                  disabled={photo === cabin.gallery.length - 1}
+                  onClick={() => setPhoto(photo + 1)}
+                >
+                  Далее
+                </button>
+              </div>
+              <button
+                className="text-button"
+                onClick={() => setSheet("photos")}
+              >
+                Все фото
+              </button>
+            </>
+          )}
           {sheet === "info" && cabin && (
             <>
               <h3>{cabin.name}</h3>
@@ -1015,10 +1087,32 @@ export default function HemmeApp() {
             </>
           )}
           {sheet === "terms" && (
-            <p>
-              Отправьте заявку с датами поездки. Администратор проверит
-              доступность домика и подтвердит бронирование.
-            </p>
+            <div className="house-terms">
+              {cabin?.id === "pine" && (
+                <>
+                  <h3>Заезд и выезд</h3>
+                  <p>
+                    Бесконтактное заселение с 15:00. В день отъезда освободите
+                    домик до 12:00.
+                  </p>
+                  <h3>Во время отдыха</h3>
+                  <p>
+                    После 22:00 сделайте музыку тише. Пользуйтесь мангалом на
+                    площадке рядом с домиком.
+                  </p>
+                </>
+              )}
+              <h3>Оплата и отмена</h3>
+              <p>
+                Уточните условия оплаты и отмены у собственника до подтверждения
+                бронирования.
+              </p>
+              <h3>Подтверждение заявки</h3>
+              <p>
+                Отправьте заявку с датами поездки. Администратор проверит
+                доступность домика и подтвердит бронирование.
+              </p>
+            </div>
           )}
         </Dialog>
       )}
