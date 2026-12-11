@@ -111,7 +111,7 @@ export function occupied(
       b.cabin === cabin &&
       b.status === "approved" &&
       b.start < end &&
-      start <= b.end,
+      start < b.end,
   );
 }
 export const bookingKey = "hemme:bookings:v1";
