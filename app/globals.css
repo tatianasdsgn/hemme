@@ -870,3 +870,11 @@ textarea {
   gap: 4px;
   font-size: 14px;
 }
+.assistant-disclosure {
+  margin-top: 16px;
+}
+.assistant-disclosure summary {
+  padding: 12px;
+  cursor: pointer;
+  font-weight: 500;
+}

@@ -48,3 +48,6 @@ npm run test:e2e
 
 ## Режим общей базы
 Установка тестовой базы и двух аккаунтов описана в [supabase/README.md](supabase/README.md). Для работы с Supabase задайте NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY при сборке. При отсутствии обеих переменных доступна локальная демонстрация.
+
+## Подбор по описанию
+Панель под каталогом обращается к серверному обработчику /api/recommendations. После выбора модели потребуются три серверные переменные из .env.example и вход через Supabase. Сведения о запросах и критериях проверки собраны в [docs/llm-evals.md](docs/llm-evals.md).

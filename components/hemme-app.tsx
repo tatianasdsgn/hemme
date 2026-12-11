@@ -15,6 +15,7 @@ import { ShareSelection } from "./share-selection";
 import { AccountPanel } from "./account-panel";
 import { useCloudBookings } from "./use-cloud-bookings";
 import { CabinCard, Icon } from "./cabin-card";
+import { CabinAssistant } from "./cabin-assistant";
 import { CabinCalendar } from "./cabin-calendar";
 import { TripFields } from "./trip-fields";
 import {
@@ -535,6 +536,10 @@ export default function HemmeApp() {
                 </button>
               </div>
             )}
+            <details className="assistant-disclosure">
+              <summary>Подобрать домик по описанию</summary>
+              <CabinAssistant />
+            </details>
           </section>
         </>
       )}
