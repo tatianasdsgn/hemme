@@ -38,7 +38,7 @@ test("поиск, избранное и отказ работают в моби�
 }) => {
   await page.goto("/");
   await page
-    .getByRole("textbox", { name: "Расположение или домик" })
+    .getByLabel("Расположение или домик")
     .fill("скалах");
   await page.getByRole("button", { name: "Найти", exact: true }).click();
   await expect(page.locator(".cabin-card")).toHaveCount(1);

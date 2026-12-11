@@ -1,36 +1,60 @@
-import {useCallback,useEffect,useRef,useState} from "react";
-import {cloud,fetchSnapshot,type Snapshot} from "@/lib/cloud";
-const empty:Snapshot={account:null,records:[],dates:[]};
-export function useCloudBookings(){
-  const [snapshot,setSnapshot]=useState(empty);
-  const [error,setError]=useState("");
-  const [loading,setLoading]=useState(!!cloud);
-  const version=useRef(0), identity=useRef("");
-  const refresh=useCallback(async()=>{
-    if(!cloud)return;
-    const job=++version.current;
-    try{
-      const {data,error}=await cloud.auth.getSession();
-      if(error)throw error;
-      const id=data.session?.user.id??"";
-      if(job!==version.current)return;
-      if(id!==identity.current){identity.current=id;setSnapshot(empty);setLoading(true);}
-      const next=await fetchSnapshot(data.session);
-      if(job===version.current){setSnapshot(next);setError("");}
-    }catch{
-      if(job===version.current){setSnapshot(empty);setError("Не удалось загрузить данные. Проверьте соединение.");}
-    }finally{if(job===version.current)setLoading(false);}
-  },[]);
-  useEffect(()=>{
-    if(!cloud)return;
-    let timer:ReturnType<typeof setTimeout>;
-    const listener=cloud.auth.onAuthStateChange((event)=>{
-      if(event==="SIGNED_OUT"){++version.current;setSnapshot(empty);identity.current="";}
-      clearTimeout(timer);timer=setTimeout(()=>void refresh(),0);
+import { useCallback, useEffect, useRef, useState } from "react";
+import { cloud, fetchSnapshot, type Snapshot } from "@/lib/cloud";
+const empty: Snapshot = { account: null, records: [], dates: [] };
+export function useCloudBookings() {
+  const [snapshot, setSnapshot] = useState(empty);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(!!cloud);
+  const version = useRef(0),
+    identity = useRef("");
+  const refresh = useCallback(async () => {
+    if (!cloud) return;
+    const job = ++version.current;
+    try {
+      const { data, error } = await cloud.auth.getSession();
+      if (error) throw error;
+      const id = data.session?.user.id ?? "";
+      if (job !== version.current) return;
+      if (id !== identity.current) {
+        identity.current = id;
+        setSnapshot(empty);
+        setLoading(true);
+      }
+      const next = await fetchSnapshot(data.session);
+      if (job === version.current) {
+        setSnapshot(next);
+        setError("");
+      }
+    } catch {
+      if (job === version.current) {
+        setSnapshot(empty);
+        setError("Не удалось загрузить данные. Проверьте соединение.");
+      }
+    } finally {
+      if (job === version.current) setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    if (!cloud) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const listener = cloud.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        ++version.current;
+        setSnapshot(empty);
+        identity.current = "";
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => void refresh(), 0);
     });
-    window.addEventListener("focus",refresh);
-    window.addEventListener("hashchange",refresh);
-    return ()=>{++version.current;clearTimeout(timer);listener.data.subscription.unsubscribe();window.removeEventListener("focus",refresh);window.removeEventListener("hashchange",refresh);};
-  },[refresh]);
-  return {...snapshot,error,loading,refresh};
+    window.addEventListener("focus", refresh);
+    window.addEventListener("hashchange", refresh);
+    return () => {
+      ++version.current;
+      clearTimeout(timer);
+      listener.data.subscription.unsubscribe();
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("hashchange", refresh);
+    };
+  }, [refresh]);
+  return { ...snapshot, error, loading, refresh };
 }

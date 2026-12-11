@@ -7,6 +7,11 @@ import {
   type ReactNode,
 } from "react";
 import { cloud, writeBooking } from "@/lib/cloud";
+import { ScreenStatus, usePreviewState } from "./screen-status";
+import { GuestProfile } from "./guest-profile";
+import { TripJourney } from "./trip-journey";
+import { searchFilters } from "@/lib/search-filters";
+import { ShareSelection } from "./share-selection";
 import { AccountPanel } from "./account-panel";
 import { useCloudBookings } from "./use-cloud-bookings";
 import { CabinCard, Icon } from "./cabin-card";
@@ -97,24 +102,35 @@ export default function HemmeApp() {
   const [localRecords, setRecords] = useState<Booking[]>([]);
   const live = useCloudBookings();
   const records = cloud ? live.records : localRecords;
-  const ownedCabins = cloud ? cabins.filter(c=>live.account?.adminCabins.includes(c.id)) : cabins;
+  const ownedCabins = cloud
+    ? cabins.filter((c) => live.account?.adminCabins.includes(c.id))
+    : cabins;
   const [chosenAdminCabin, setAdminCabin] = useState("pine");
-  const adminCabin = ownedCabins.find(c=>c.id===chosenAdminCabin)?.id ?? ownedCabins[0]?.id ?? "";
+  const adminCabin =
+    ownedCabins.find((c) => c.id === chosenAdminCabin)?.id ??
+    ownedCabins[0]?.id ??
+    "";
   const canAdmin = !cloud || !!live.account?.admin;
-  const [editId,setEditId]=useState<string|null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
   const [comment, setComment] = useState("");
   const [message, setMessage] = useState("");
   const [photo, setPhoto] = useState(0);
   const [busy, setBusy] = useState(false);
   const resultRef = useRef<HTMLElement>(null);
-  const [screen, id] = route.split("/");
+  const [screen, id, tripSection] = route.split("/");
   const cabin = cabins.find((c) => c.id === id) ?? cabins[0];
   const active =
-    screen === "request" || id
-      ? "home"
-      : screen === "admin"
-        ? "profile"
-        : screen;
+    screen === "trip" || screen === "owner-trip"
+      ? "bookings"
+      : screen === "shared"
+        ? "favorites"
+        : ["personal", "document", "hostview", "history"].includes(screen)
+          ? "profile"
+          : screen === "request" || id
+            ? "home"
+            : screen === "admin"
+              ? "profile"
+              : screen;
   const validDates =
     !!trip.start && trip.start >= dateKey(new Date()) && trip.end > trip.start;
   useEffect(() => {
@@ -128,7 +144,7 @@ export default function HemmeApp() {
     }
     function sync() {
       try {
-        if(!cloud)setRecords(readBookings());
+        if (!cloud) setRecords(readBookings());
         const value = JSON.parse(
           localStorage.getItem("hemme:favorites:v1") ?? '["pine","forest"]',
         );
@@ -193,8 +209,13 @@ export default function HemmeApp() {
       setRecords(next);
     };
     try {
-      if(cloud){if(!live.account || !remote)throw new Error("Войдите в профиль и повторите действие.");await remote();await live.refresh();}
-      else if (navigator.locks) await navigator.locks.request(bookingKey, save);
+      if (cloud) {
+        if (!live.account || !remote)
+          throw new Error("Войдите в профиль и повторите действие.");
+        await remote();
+        await live.refresh();
+      } else if (navigator.locks)
+        await navigator.locks.request(bookingKey, save);
       else save();
       after?.();
     } catch (error) {
@@ -213,10 +234,15 @@ export default function HemmeApp() {
           throw new Error(
             "Выберите свободные даты. Выезд должен быть позже заезда.",
           );
-        if(editId){
-          const existing=all.find(b=>b.id===editId&&b.cabin===cabin.id&&b.status==="pending");
-          if(!existing)throw new Error("Эта заявка уже обработана.");
-          return all.map(b=>b.id===editId?{...b,...trip,comment:comment.trim()}:b);
+        if (editId) {
+          const existing = all.find(
+            (b) =>
+              b.id === editId && b.cabin === cabin.id && b.status === "pending",
+          );
+          if (!existing) throw new Error("Эта заявка уже обработана.");
+          return all.map((b) =>
+            b.id === editId ? { ...b, ...trip, comment: comment.trim() } : b,
+          );
         }
         return [
           ...all,
@@ -230,41 +256,60 @@ export default function HemmeApp() {
         ];
       },
       () => {
-        setEditId(null);setComment("");
+        setEditId(null);
+        setComment("");
         location.hash = "bookings";
       },
-      ()=>writeBooking("save",editId,cabin.id,trip,comment),
+      () => writeBooking("save", editId, cabin.id, trip, comment),
     );
   }
   function decide(id: string, status: "approved" | "declined") {
-    void updateRecords((all) => {
-      const b = all.find((item) => item.id === id && item.cabin === adminCabin);
-      if (!b || b.status !== "pending")
-        throw new Error("Заявка уже обработана. Обновите страницу.");
-      if (status === "approved" && occupied(all, b.cabin, b.start, b.end))
-        throw new Error("Эти даты уже заняты другой бронью.");
-      return all.map((item) => (item.id === id ? { ...item, status } : item));
-    },undefined,()=>writeBooking(status,id));
+    void updateRecords(
+      (all) => {
+        const b = all.find(
+          (item) => item.id === id && item.cabin === adminCabin,
+        );
+        if (!b || b.status !== "pending")
+          throw new Error("Заявка уже обработана. Обновите страницу.");
+        if (status === "approved" && occupied(all, b.cabin, b.start, b.end))
+          throw new Error("Эти даты уже заняты другой бронью.");
+        return all.map((item) => (item.id === id ? { ...item, status } : item));
+      },
+      undefined,
+      () => writeBooking(status, id),
+    );
   }
-  function isBusy(cabinId:string,start:string,end:string){
-    return cloud ? live.dates.some(b=>b.cabin===cabinId&&b.start<end&&start<b.end) : occupied(localRecords,cabinId,start,end);
+  function isBusy(cabinId: string, start: string, end: string) {
+    return cloud
+      ? live.dates.some(
+          (b) => b.cabin === cabinId && b.start < end && start < b.end,
+        )
+      : occupied(localRecords, cabinId, start, end);
   }
-  function cancel(b:Booking){
-    if(!window.confirm("Отменить эту заявку?"))return;
-    void updateRecords(all=>{
-      if(!all.some(item=>item.id===b.id&&item.status==="pending"))throw new Error("Заявка уже обработана.");
-      return all.filter(item=>item.id!==b.id);
-    },undefined,()=>writeBooking("cancel",b.id));
+  function cancel(b: Booking) {
+    if (!window.confirm("Отменить эту заявку?")) return;
+    void updateRecords(
+      (all) => {
+        if (!all.some((item) => item.id === b.id && item.status === "pending"))
+          throw new Error("Заявка уже обработана.");
+        return all.filter((item) => item.id !== b.id);
+      },
+      undefined,
+      () => writeBooking("cancel", b.id),
+    );
   }
   const found = cabins.filter(
     (c) =>
-      (!filter || c.tiles.includes(filter)) &&
+      (!filter ||
+        searchFilters.find((f) => f.label === filter)?.cabins.includes(c.id)) &&
       (!searched ||
         (!isBusy(c.id, trip.start, trip.end) &&
           ("Ленинградская область " + c.name + " " + c.location)
             .toLocaleLowerCase("ru")
             .includes(search.toLocaleLowerCase("ru")))),
   );
+  if (filter === "По цене" || filter.startsWith("До "))
+    found.sort((a, b) => a.price - b.price);
   const unavailable = isBusy(cabin.id, trip.start, trip.end);
   function renderRecord(b: Booking, admin: boolean) {
     const c = cabins.find((c) => c.id === b.cabin)!;
@@ -284,7 +329,48 @@ export default function HemmeApp() {
           {datesText(b.start, b.end)} · {guestsText(b)}
         </p>
         {b.comment && <p className="note">{b.comment}</p>}
-        {!admin && b.status==="pending" && <div className="actions"><button className="secondary" onClick={()=>{setTrip({start:b.start,end:b.end,adults:b.adults,children:b.children});setEditId(b.id);setComment(b.comment);location.hash="request/"+c.id;}}>Изменить</button><button className="secondary" disabled={busy} onClick={()=>cancel(b)}>Отменить заявку</button></div>}
+        {b.status === "approved" && (
+          <a
+            className="primary"
+            href={
+              "#" +
+              (admin ? "owner-trip" : "trip") +
+              "/" +
+              b.id +
+              "/" +
+              (admin ? "chat" : "overview")
+            }
+          >
+            {admin ? "Открыть чат с гостем" : "Открыть поездку"}
+          </a>
+        )}
+        {!admin && b.status === "pending" && (
+          <div className="actions">
+            <button
+              className="secondary"
+              onClick={() => {
+                setTrip({
+                  start: b.start,
+                  end: b.end,
+                  adults: b.adults,
+                  children: b.children,
+                });
+                setEditId(b.id);
+                setComment(b.comment);
+                location.hash = "request/" + c.id;
+              }}
+            >
+              Изменить
+            </button>
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => cancel(b)}
+            >
+              Отменить заявку
+            </button>
+          </div>
+        )}
         {admin && b.status === "pending" && (
           <>
             <p>{clash ? "Даты заняты" : "Даты свободны"}</p>
@@ -309,8 +395,50 @@ export default function HemmeApp() {
       </article>
     );
   }
-  const visibleRecords=records.filter(b=>screen==="admin"?canAdmin && b.cabin===adminCabin:!cloud || b.guestId===live.account?.id);
+  const visibleRecords = records.filter((b) =>
+    screen === "admin"
+      ? canAdmin && b.cabin === adminCabin
+      : !cloud || b.guestId === live.account?.id,
+  );
+  const activeBooking = records.find(
+    (b) =>
+      b.id === id &&
+      b.status === "approved" &&
+      (!cloud ||
+        (screen === "owner-trip"
+          ? live.account?.adminCabins.includes(b.cabin)
+          : b.guestId === live.account?.id)),
+  );
   const listing = screen === "home" && !id;
+  const preview = usePreviewState();
+  const formScreen = screen === "request";
+  const showStatus =
+    (formScreen
+      ? preview === "success" || preview === "error"
+      : ["loading", "empty", "error"].includes(preview)) ||
+    (!!cloud && live.loading && ["admin", "bookings"].includes(screen));
+  const title =
+    (
+      {
+        home: id ? cabin.name : "Где остановиться",
+        request: "Оформление брони",
+        bookings: "Мои бронирования",
+        admin: "Заявки гостей",
+        favorites: "Избранное",
+        profile: "Профиль",
+      } as Record<string, string>
+    )[screen] ?? "Поездка";
+  if (showStatus)
+    return (
+      <main className="app-shell">
+        <ScreenStatus
+          state={preview || "loading"}
+          form={formScreen}
+          title={title}
+          back="./#home"
+        />
+      </main>
+    );
   return (
     <main className="app-shell">
       {listing && (
@@ -331,11 +459,21 @@ export default function HemmeApp() {
                 <Icon name="search" />
                 <input
                   aria-label="Расположение или домик"
+                  list="hemme-districts"
                   placeholder="Ленинградская область"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </label>
+              <datalist id="hemme-districts">
+                {[
+                  "Приозерский район",
+                  "Выборгский район",
+                  "Карельский перешеек",
+                ].map((d) => (
+                  <option key={d} value={d} />
+                ))}
+              </datalist>
               <div className="search-row">
                 <button
                   type="button"
@@ -358,7 +496,9 @@ export default function HemmeApp() {
             </form>
           </header>
           <section ref={resultRef} className="catalog">
-            <h1>Где остановиться</h1>
+            <h1>
+              {searched && found.length === 1 ? "1 домик" : "Где остановиться"}
+            </h1>
             <div className="card-grid">{found.map(card)}</div>
             {!found.length && (
               <div className="panel">
@@ -471,7 +611,14 @@ export default function HemmeApp() {
                 <h2>от {priceText(cabin.price)}</h2>
                 <small>за ночь</small>
               </div>
-              <a className="primary" onClick={()=>{setEditId(null);setComment("");}} href={"#request/" + cabin.id}>
+              <a
+                className="primary"
+                onClick={() => {
+                  setEditId(null);
+                  setComment("");
+                }}
+                href={"#request/" + cabin.id}
+              >
                 Забронировать
               </a>
             </div>
@@ -490,7 +637,7 @@ export default function HemmeApp() {
           </a>
           <h1>Оформление брони</h1>
           <CabinCard cabin={cabin} />
-          {cloud&&!live.account&&<AccountPanel account={live.account}/>}
+          {cloud && !live.account && <AccountPanel account={live.account} />}
           <form onSubmit={submit} className="panel form-panel">
             <h3>Ваша поездка</h3>
             <TripFields trip={trip} change={setTrip} />
@@ -523,20 +670,33 @@ export default function HemmeApp() {
             )}
             <button
               className="primary"
-              disabled={busy || !validDates || unavailable || (!!cloud && (!live.account || !!live.error))}
+              disabled={
+                busy ||
+                !validDates ||
+                unavailable ||
+                (!!cloud && (!live.account || !!live.error))
+              }
             >
-              {editId?"Сохранить изменения":"Отправить заявку"}
+              {editId ? "Сохранить изменения" : "Отправить заявку"}
             </button>
           </form>
         </section>
       )}
-      {screen === "favorites" && (
+      {(screen === "favorites" || screen === "shared") && (
         <section className="inner">
-          <h1>Избранное</h1>
+          <h1>{screen === "shared" ? "Подборка по ссылке" : "Избранное"}</h1>
+          {screen === "favorites" && <ShareSelection ids={favorites} />}
           <div className="card-grid">
-            {cabins.filter((c) => favorites.includes(c.id)).map(card)}
+            {cabins
+              .filter((c) =>
+                (screen === "shared"
+                  ? (id ?? "").split(",")
+                  : favorites
+                ).includes(c.id),
+              )
+              .map(card)}
           </div>
-          {!favorites.length && (
+          {screen === "favorites" && !favorites.length && (
             <p>Сохраните понравившийся домик, нажав на сердце в каталоге.</p>
           )}
         </section>
@@ -559,7 +719,9 @@ export default function HemmeApp() {
               </select>
             </label>
           )}
-          {screen==="admin"&&!canAdmin ? <p>Войдите под учётной записью администратора объекта.</p> : visibleRecords.length ? (
+          {screen === "admin" && !canAdmin ? (
+            <p>Войдите под учётной записью администратора объекта.</p>
+          ) : visibleRecords.length ? (
             visibleRecords
               .slice()
               .reverse()
@@ -579,22 +741,59 @@ export default function HemmeApp() {
           )}
         </section>
       )}
-      {screen === "profile" && (
-        <section className="inner">
-          <h1>Профиль</h1>
+      {(screen === "trip" || screen === "owner-trip") &&
+        (activeBooking ? (
+          <TripJourney
+            key={(live.account?.id ?? "demo") + activeBooking.id + screen}
+            booking={activeBooking}
+            section={tripSection || "overview"}
+            admin={screen === "owner-trip"}
+            user={
+              live.account?.id ??
+              (screen === "owner-trip" ? "demo-admin" : "demo-guest")
+            }
+          />
+        ) : (
+          <section className="inner">
+            <h1>Поездка недоступна</h1>
+            <a href="#bookings">К бронированиям</a>
+          </section>
+        ))}
+      {["profile", "personal", "document", "hostview", "history"].includes(
+        screen,
+      ) && (
+        <GuestProfile
+          key={live.account?.id ?? "demo"}
+          view={screen}
+          records={records}
+          user={live.account?.id ?? (cloud ? "" : "demo-guest")}
+        >
           <div className="panel">
-            {cloud?<AccountPanel account={live.account}/>:<><h3>Демонстрационный режим</h3>
-            <p>
-              Заявки и избранное сохраняются в этом браузере. Здесь можно
-              проверить сценарий администратора.
-            </p></>}
-            {canAdmin&&<a className="primary" href="#admin">
-              Открыть админку
-            </a>}
+            {cloud ? (
+              <AccountPanel account={live.account} />
+            ) : (
+              <>
+                <h3>Демонстрационный режим</h3>
+                <p>
+                  Заявки и избранное сохраняются в этом браузере. Здесь можно
+                  проверить сценарий администратора.
+                </p>
+              </>
+            )}
+            {canAdmin && (
+              <a className="primary" href="#admin">
+                Открыть админку
+              </a>
+            )}
           </div>
-        </section>
+        </GuestProfile>
       )}
-      {cloud&&live.error&&<div role="alert" className="notice">{live.error} <button onClick={()=>void live.refresh()}>Повторить</button></div>}
+      {cloud && live.error && (
+        <div role="alert" className="notice">
+          {live.error}{" "}
+          <button onClick={() => void live.refresh()}>Повторить</button>
+        </div>
+      )}
       {message && !sheet && (
         <p role="alert" className="notice">
           {message}
@@ -654,13 +853,11 @@ export default function HemmeApp() {
                   onChange={(e) => setDraftFilter(e.target.value)}
                 >
                   <option value="">Все домики</option>
-                  {Array.from(new Set(cabins.flatMap((c) => c.tiles))).map(
-                    (t) => (
-                      <option value={t} key={t}>
-                        {features[t]}
-                      </option>
-                    ),
-                  )}
+                  {searchFilters.map((f) => (
+                    <option key={f.label} value={f.label}>
+                      {f.label}
+                    </option>
+                  ))}
                 </select>
               </label>
               <button

@@ -631,3 +631,186 @@ textarea {
   filter: brightness(0) saturate(100%) invert(82%) sepia(19%) saturate(476%)
     hue-rotate(27deg) brightness(91%);
 }
+.menu-row,
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 16px;
+  background: var(--color-surface);
+  margin: 8px 0;
+  padding: 13px 16px;
+  font-weight: 500;
+}
+.menu-row small,
+.identity small,
+.history-row small {
+  color: var(--color-secondary);
+  display: block;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.menu-row b {
+  font-size: 24px;
+  font-weight: 400;
+}
+.history-row {
+  justify-content: flex-start;
+}
+.identity {
+  display: flex;
+  align-items: center;
+}
+.identity > span {
+  width: 52px;
+  height: 52px;
+  background: var(--color-soft);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+}
+.profile-view .inner > h1,
+.journey > h1 {
+  margin-bottom: 4px;
+}
+.profile-view > h1 {
+  margin-bottom: 4px;
+}
+.form-panel input:not([type="date"]) {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--color-canvas);
+  border: 1px solid var(--color-list);
+  color: var(--color-ink);
+}
+.stay-card {
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  margin: 16px 0 20px;
+}
+.stay-card > img {
+  width: 100%;
+  height: 208px;
+  object-fit: cover;
+}
+.stay-card .card-copy {
+  padding: 16px;
+  gap: 12px;
+}
+.stay-card .card-copy > small {
+  background: var(--color-soft);
+  padding: 4px 10px;
+  border-radius: 18px;
+  width: fit-content;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.steps span {
+  font-size: 12px;
+  padding-top: 6px;
+  border-top: 5px solid var(--color-list);
+  color: var(--color-secondary);
+}
+.steps span.done {
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+}
+.route-map {
+  position: relative;
+  isolation: isolate;
+  height: 172px;
+  background: var(--color-list);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.route-map img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.route-map span {
+  position: absolute;
+  top: 44%;
+  left: 44%;
+  background: white;
+  padding: 8px 14px;
+  border-radius: 24px;
+  font-size: 12px;
+}
+.guide-photo {
+  width: 100%;
+  aspect-ratio: 2/1;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-top: 8px;
+}
+.journey .panel h3 + p,
+.journey .panel h3 + small {
+  margin-top: 4px;
+}
+.chat-lines {
+  min-height: 230px;
+  padding: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bubble {
+  align-self: flex-start;
+  max-width: 85%;
+  padding: 12px;
+  border-radius: 16px 16px 16px 4px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.bubble.mine {
+  align-self: flex-end;
+  background: var(--color-soft);
+  border-radius: 16px 16px 4px 16px;
+}
+.bubble small {
+  display: block;
+  text-align: right;
+  color: var(--color-secondary);
+}
+.stars {
+  display: flex;
+  gap: 8px;
+}
+.stars button {
+  font-size: 28px;
+  min-width: 40px;
+  min-height: 44px;
+  color: var(--color-secondary);
+}
+.stars button.on {
+  color: var(--color-ink);
+}
+.share-selection {
+  margin: 12px 0;
+}
+.share-selection input {
+  width: 100%;
+}
+.state-view {
+  min-height: 100dvh;
+}
+.skeleton {
+  height: 24px;
+  border-radius: 12px;
+  background: var(--color-list);
+  width: 100%;
+}
+.skeleton.short {
+  width: 65%;
+}
