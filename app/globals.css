@@ -1153,6 +1153,21 @@ textarea {
 .place-choices button:first-child {
   margin-bottom: var(--space-16);
 }
+.guest-count-form {
+  display: grid;
+  gap: var(--space-16);
+}
+.guest-choices input[type="number"] {
+  flex: 1.5;
+  width: 0;
+  min-width: 0;
+  text-align: center;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  background: var(--color-soft);
+}
 .guest-choices h3 {
   font-size: var(--text-body);
   line-height: var(--leading-20);

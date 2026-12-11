@@ -14,6 +14,7 @@ import { TripJourney } from "./trip-journey";
 import { useCabinReviews, CabinReviews } from "./cabin-reviews";
 import { CabinGallery } from "./cabin-gallery";
 import { KitDialog } from "./kit-dialog";
+import { GuestPicker } from "./guest-picker";
 import { FilterPanel } from "./filter-panel";
 import { EmptyCollection } from "./empty-collection";
 import { matchesFilters, type SearchFilters } from "@/lib/search-filters";
@@ -1135,46 +1136,15 @@ export default function HemmeApp() {
         </KitDialog>
       )}
       {sheet === "guests" && (
-        <KitDialog
-          title="Гости"
-          close={() => setSheet(null)}
+        <GuestPicker
+          trip={trip}
           anchor={searchAnchor.current}
-          actionLabel="Готово"
-          action={() => {
-            setTrip(draft);
+          close={() => setSheet(null)}
+          apply={(counts) => {
+            setTrip((previous) => ({ ...previous, ...counts }));
             setSheet(null);
           }}
-        >
-          {(["adults", "children"] as const).map((k) => (
-            <div
-              className="guest-choices"
-              key={k}
-              role="group"
-              aria-label={k === "adults" ? "Взрослые" : "Дети"}
-            >
-              <h3>{k === "adults" ? "Взрослые" : "Дети"}</h3>
-              <div>
-                {Array.from(
-                  new Set([
-                    ...(k === "adults" ? [1, 2, 3, 4] : [0, 1, 2]),
-                    draft[k],
-                  ]),
-                )
-                  .sort((a, b) => a - b)
-                  .map((n) => (
-                    <button
-                      type="button"
-                      key={n}
-                      aria-pressed={draft[k] === n}
-                      onClick={() => setDraft({ ...draft, [k]: n })}
-                    >
-                      {n}
-                    </button>
-                  ))}
-              </div>
-            </div>
-          ))}
-        </KitDialog>
+        />
       )}
       {sheet === "dates" && (
         <KitDialog
