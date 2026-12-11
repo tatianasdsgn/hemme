@@ -15,6 +15,7 @@ import { ShareSelection } from "./share-selection";
 import { AccountPanel } from "./account-panel";
 import { useCloudBookings } from "./use-cloud-bookings";
 import { CabinCard, Icon } from "./cabin-card";
+import { CabinCalendar } from "./cabin-calendar";
 import { TripFields } from "./trip-fields";
 import {
   cabins,
@@ -41,6 +42,7 @@ const tabs = [
 ];
 type Sheet =
   | "dates"
+  | "adminCalendar"
   | "guests"
   | "filters"
   | "photos"
@@ -640,6 +642,13 @@ export default function HemmeApp() {
           {cloud && !live.account && <AccountPanel account={live.account} />}
           <form onSubmit={submit} className="panel form-panel">
             <h3>Ваша поездка</h3>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => openSheet("dates")}
+            >
+              <Icon name="calendar" /> Календарь домика
+            </button>
             <TripFields trip={trip} change={setTrip} />
             <label>
               Комментарий к заявке
@@ -718,6 +727,15 @@ export default function HemmeApp() {
                 ))}
               </select>
             </label>
+          )}
+          {screen === "admin" && canAdmin && adminCabin && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => openSheet("adminCalendar")}
+            >
+              Календарь домика
+            </button>
           )}
           {screen === "admin" && !canAdmin ? (
             <p>Войдите под учётной записью администратора объекта.</p>
@@ -816,7 +834,8 @@ export default function HemmeApp() {
         <Dialog
           title={
             {
-              dates: "Заезд и выезд",
+              dates: formScreen ? "Даты бронирования" : "Заезд и выезд",
+              adminCalendar: "Занятость домика",
               guests: "Гости",
               filters: "Фильтры",
               photos: "Все фото",
@@ -826,12 +845,27 @@ export default function HemmeApp() {
           }
           close={() => setSheet(null)}
         >
+          {sheet === "adminCalendar" && (
+            <CabinCalendar isOccupied={(a, b) => isBusy(adminCabin, a, b)} />
+          )}
           {(sheet === "dates" || sheet === "guests") && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!draft.start || draft.end <= draft.start) {
+                if (
+                  !draft.start ||
+                  draft.start < dateKey(new Date()) ||
+                  draft.end <= draft.start
+                ) {
                   setMessage("Выезд должен быть позже заезда.");
+                  return;
+                }
+                if (
+                  formScreen &&
+                  cabin &&
+                  isBusy(cabin.id, draft.start, draft.end)
+                ) {
+                  setMessage("На эти даты домик занят.");
                   return;
                 }
                 setTrip(draft);
@@ -839,9 +873,31 @@ export default function HemmeApp() {
                 setMessage("");
               }}
             >
+              {sheet === "dates" && (
+                <CabinCalendar
+                  isOccupied={(a, b) =>
+                    !!(formScreen && cabin && isBusy(cabin.id, a, b))
+                  }
+                  selection={{ trip: draft, change: setDraft }}
+                />
+              )}
               <TripFields trip={draft} change={setDraft} section={sheet} />
               {message && <p role="alert">{message}</p>}
-              <button className="primary">Применить</button>
+              <button
+                className="primary"
+                disabled={
+                  sheet === "dates" &&
+                  (!draft.start ||
+                    draft.end <= draft.start ||
+                    !!(
+                      formScreen &&
+                      cabin &&
+                      isBusy(cabin.id, draft.start, draft.end)
+                    ))
+                }
+              >
+                Применить
+              </button>
             </form>
           )}
           {sheet === "filters" && (

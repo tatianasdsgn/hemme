@@ -814,3 +814,59 @@ textarea {
 .skeleton.short {
   width: 65%;
 }
+
+.month-calendar {
+  display: grid;
+  gap: 12px;
+  margin-block: 12px;
+}
+.calendar-controls {
+  display: flex;
+  gap: 8px;
+}
+.calendar-controls button {
+  width: 36px;
+  height: 36px;
+  background: var(--color-canvas);
+  border-radius: var(--radius-pill);
+  font-size: 22px;
+}
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+.calendar-grid small {
+  color: var(--color-secondary);
+}
+.calendar-day {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  min-height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-day.booked-night {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-list) 0 3px,
+    var(--color-surface) 3px 6px
+  );
+}
+.calendar-day.in-stay {
+  background-color: var(--color-soft);
+}
+.calendar-day.endpoint {
+  background-color: var(--color-accent);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+.calendar-legend,
+.calendar-selection {
+  color: var(--color-secondary);
+}
+.calendar-selection {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
