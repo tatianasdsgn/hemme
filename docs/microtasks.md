@@ -1,7 +1,9 @@
 # Материалы для микрозаданий
 
 ## МЗ-1 · Окружение
-При проверке 11 декабря 2026 года команды вернули Node v26.13.1 и git version 2.50.1 (Apple Git-155). [Профиль GitHub](https://github.com/tatianasdsgn). К ответу нужен снимок терминала с обеими командами и результатами.
+12 декабря 2026 года в локальном сеансе zsh на Mac команда `node -v` вернула `v26.13.1`, а `git --version` — `git version 2.50.1 (Apple Git-155)`. [Снимок терминала](submission/terminal-versions.png) · [Профиль GitHub](https://github.com/tatianasdsgn).
+
+По [условию МЗ-1](https://lms.itmo.ru/mod/assign/view.php?id=54284) снимок и ссылку на профиль отправляют в чат курса. Указанный срок — 13 ноября 2026 года, 18:50 МСК. По общему правилу после начала следующей встречи микрозадание уже не принимается.
 
 ## МЗ-2 · Свойства компонента
 Компонент CourseCard находится в [components/course-card.tsx](../components/course-card.tsx).

@@ -4,10 +4,10 @@
 
 | Задание | Что открыть | Что ещё требуется |
 | --- | --- | --- |
-| МЗ-1. Окружение | [Версии Node и Git, ссылка на профиль](microtasks.md) | Снять Terminal на своём Mac так, чтобы были видны команды `node -v`, `git --version` и ответы. |
+| МЗ-1. Окружение | [Снимок с обеими версиями](submission/terminal-versions.png), [профиль GitHub](https://github.com/tatianasdsgn). | Формат ответа — сообщение в чат курса. Срок прошёл, возможность поздней сдачи нужно уточнить у преподавателя. |
 | МЗ-2. Свойства компонента | [Таблица четырёх свойств CourseCard](microtasks.md) | Материал готов к отправке. |
 | МЗ-3. Данные | [Схема в FigJam](https://www.figma.com/board/VatuKBVpug4wDD14STdWiZ), [пояснение связей](schema.md) | Проверить, что проверяющий сможет открыть доску по ссылке. |
-| МЗ-4. Публикация | [Опубликованный Hemme](https://hemme-seven.vercel.app), [снимок подключения Git](submission/vercel-git.png), [снимок имён переменных Vercel](submission/vercel-environment.png). | Приложить два PNG и ссылку на приложение в учебной системе. |
+| МЗ-4. Публикация | [Опубликованный Hemme](https://hemme-seven.vercel.app), [снимок подключения Git](submission/vercel-git.png), [снимок имён переменных Vercel](submission/vercel-environment.png). | Приложить к ответу два PNG и ссылку на приложение. |
 | МЗ-5. Память проекта | [Запуск](../README.md), [правила](../CLAUDE.md), [журнал решений](../DECISIONS.md) | Материалы находятся в GitHub. |
 
 ## Контрольные точки
