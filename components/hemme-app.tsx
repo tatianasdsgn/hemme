@@ -1,0 +1,675 @@
+"use client";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import { CabinCard, Icon } from "./cabin-card";
+import { TripFields } from "./trip-fields";
+import {
+  cabins,
+  features,
+  dateKey,
+  datesText,
+  guestsText,
+  priceText,
+  initialTrip,
+  occupied,
+  readBookings,
+  bookingKey,
+  statusLabels,
+  type Booking,
+  type Cabin,
+  type Trip,
+} from "@/lib/hemme";
+
+const tabs = [
+  ["home", "explore", "Поиск"],
+  ["favorites", "favorites", "Избранное"],
+  ["bookings", "bookings", "Мои бронирования"],
+  ["profile", "profile", "Профиль"],
+];
+type Sheet =
+  | "dates"
+  | "guests"
+  | "filters"
+  | "photos"
+  | "info"
+  | "terms"
+  | null;
+
+function Dialog({
+  title,
+  close,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      aria-label={title}
+      ref={ref}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <section className="sheet">
+        <div className="row">
+          <h2>{title}</h2>
+          <button onClick={close} className="close" aria-label="Закрыть">
+            ×
+          </button>
+        </div>
+        {children}
+      </section>
+    </dialog>
+  );
+}
+
+export default function HemmeApp() {
+  const [route, setRoute] = useState("home");
+  const [trip, setTrip] = useState<Trip>({
+    start: "2026-12-12",
+    end: "2026-12-14",
+    adults: 2,
+    children: 1,
+  });
+  const [draft, setDraft] = useState(trip);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("");
+  const [draftFilter, setDraftFilter] = useState("");
+  const [searched, setSearched] = useState(false);
+  const [favorites, setFavorites] = useState<string[]>(["pine", "forest"]);
+  const [records, setRecords] = useState<Booking[]>([]);
+  const [adminCabin, setAdminCabin] = useState("pine");
+  const [comment, setComment] = useState("");
+  const [message, setMessage] = useState("");
+  const [photo, setPhoto] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const resultRef = useRef<HTMLElement>(null);
+  const [screen, id] = route.split("/");
+  const cabin = cabins.find((c) => c.id === id) ?? cabins[0];
+  const active =
+    screen === "request" || id
+      ? "home"
+      : screen === "admin"
+        ? "profile"
+        : screen;
+  const validDates =
+    !!trip.start && trip.start >= dateKey(new Date()) && trip.end > trip.start;
+  useEffect(() => {
+    setTrip(initialTrip());
+    function navigate() {
+      setRoute(location.hash.slice(1) || "home");
+      setMessage("");
+      setPhoto(0);
+      setSheet(null);
+      window.scrollTo(0, 0);
+    }
+    function sync() {
+      try {
+        setRecords(readBookings());
+        const value = JSON.parse(
+          localStorage.getItem("hemme:favorites:v1") ?? '["pine","forest"]',
+        );
+        if (Array.isArray(value)) setFavorites(value);
+      } catch {
+        setMessage("Не удалось загрузить сохранённые данные браузера.");
+      }
+    }
+    navigate();
+    sync();
+    window.addEventListener("hashchange", navigate);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("hashchange", navigate);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  function toggle(c: Cabin) {
+    const next = favorites.includes(c.id)
+      ? favorites.filter((id) => id !== c.id)
+      : [...favorites, c.id];
+    try {
+      localStorage.setItem("hemme:favorites:v1", JSON.stringify(next));
+      setFavorites(next);
+    } catch {
+      setMessage("Не удалось сохранить избранное в браузере.");
+    }
+  }
+  function openSheet(s: Sheet) {
+    setDraft(trip);
+    setDraftFilter(filter);
+    setMessage("");
+    setSheet(s);
+  }
+  function runSearch(e?: FormEvent) {
+    e?.preventDefault();
+    setSearch(query.trim());
+    setSearched(true);
+    resultRef.current?.scrollIntoView({ behavior: "smooth" });
+  }
+  function card(c: Cabin) {
+    return (
+      <CabinCard
+        key={c.id}
+        cabin={c}
+        favorite={favorites.includes(c.id)}
+        toggle={() => toggle(c)}
+      />
+    );
+  }
+  async function updateRecords(
+    edit: (all: Booking[]) => Booking[],
+    after?: () => void,
+  ) {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    const save = () => {
+      const next = edit(readBookings());
+      localStorage.setItem(bookingKey, JSON.stringify(next));
+      setRecords(next);
+    };
+    try {
+      if (navigator.locks) await navigator.locks.request(bookingKey, save);
+      else save();
+      after?.();
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Не удалось сохранить заявку.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    void updateRecords(
+      (all) => {
+        if (!validDates || occupied(all, cabin.id, trip.start, trip.end))
+          throw new Error(
+            "Выберите свободные даты. Выезд должен быть позже заезда.",
+          );
+        return [
+          ...all,
+          {
+            ...trip,
+            id: crypto.randomUUID(),
+            cabin: cabin.id,
+            comment: comment.trim(),
+            status: "pending",
+          },
+        ];
+      },
+      () => {
+        setComment("");
+        location.hash = "bookings";
+      },
+    );
+  }
+  function decide(id: string, status: "approved" | "declined") {
+    void updateRecords((all) => {
+      const b = all.find((item) => item.id === id && item.cabin === adminCabin);
+      if (!b || b.status !== "pending")
+        throw new Error("Заявка уже обработана. Обновите страницу.");
+      if (status === "approved" && occupied(all, b.cabin, b.start, b.end))
+        throw new Error("Эти даты уже заняты другой бронью.");
+      return all.map((item) => (item.id === id ? { ...item, status } : item));
+    });
+  }
+  const found = cabins.filter(
+    (c) =>
+      (!filter || c.tiles.includes(filter)) &&
+      (!searched ||
+        (!occupied(records, c.id, trip.start, trip.end) &&
+          ("Ленинградская область " + c.name + " " + c.location)
+            .toLocaleLowerCase("ru")
+            .includes(search.toLocaleLowerCase("ru")))),
+  );
+  const unavailable = occupied(records, cabin.id, trip.start, trip.end);
+  function renderRecord(b: Booking, admin: boolean) {
+    const c = cabins.find((c) => c.id === b.cabin)!;
+    const clash = occupied(records, b.cabin, b.start, b.end);
+    return (
+      <article className="booking-block" key={b.id}>
+        <div className="booking-lead">
+          <img src={"/hemme/" + c.id + ".png"} alt="" />
+          <div>
+            <span className={"status " + b.status}>
+              {statusLabels[b.status]}
+            </span>
+            <h3>{c.name}</h3>
+          </div>
+        </div>
+        <p>
+          {datesText(b.start, b.end)} · {guestsText(b)}
+        </p>
+        {b.comment && <p className="note">{b.comment}</p>}
+        {admin && b.status === "pending" && (
+          <>
+            <p>{clash ? "Даты заняты" : "Даты свободны"}</p>
+            <div className="actions">
+              <button
+                className="primary"
+                disabled={busy || clash}
+                onClick={() => decide(b.id, "approved")}
+              >
+                Подтвердить
+              </button>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => decide(b.id, "declined")}
+              >
+                Отклонить
+              </button>
+            </div>
+          </>
+        )}
+      </article>
+    );
+  }
+  const listing = screen === "home" && !id;
+  return (
+    <main className="app-shell">
+      {listing && (
+        <>
+          <header className="hero">
+            <div className="hero-picture" />
+            <img className="logo" alt="Hemme" src="/hemme/logo-light.svg" />
+            <form className="search-form" onSubmit={runSearch}>
+              <button
+                type="button"
+                className="filter-button"
+                onClick={() => openSheet("filters")}
+              >
+                <Icon name="filters" />
+                Фильтры{filter ? " · 1" : ""}
+              </button>
+              <label className="pill field">
+                <Icon name="search" />
+                <input
+                  aria-label="Расположение или домик"
+                  placeholder="Ленинградская область"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
+              <div className="search-row">
+                <button
+                  type="button"
+                  className="pill field"
+                  onClick={() => openSheet("dates")}
+                >
+                  <Icon name="calendar" />
+                  <span>{datesText(trip.start, trip.end)}</span>
+                </button>
+                <button
+                  type="button"
+                  className="pill field"
+                  onClick={() => openSheet("guests")}
+                >
+                  <Icon name="guests" />
+                  <span>{guestsText(trip)}</span>
+                </button>
+              </div>
+              <button className="primary find">Найти</button>
+            </form>
+          </header>
+          <section ref={resultRef} className="catalog">
+            <h1>Где остановиться</h1>
+            <div className="card-grid">{found.map(card)}</div>
+            {!found.length && (
+              <div className="panel">
+                <h3>Домиков не найдено</h3>
+                <p>Измените даты или параметры поиска.</p>
+                <button
+                  className="secondary"
+                  onClick={() => {
+                    setQuery("");
+                    setSearch("");
+                    setFilter("");
+                    setSearched(false);
+                  }}
+                >
+                  Сбросить поиск
+                </button>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+      {screen === "home" && id && (
+        <>
+          <section className="gallery">
+            <img
+              className="gallery-photo"
+              src={"/hemme/" + cabin.gallery[photo] + ".png"}
+              alt={cabin.name}
+            />
+            <div className="gallery-tools">
+              <a className="round" href="#home" aria-label="Назад к поиску">
+                <Icon name="back" />
+              </a>
+              <button
+                className="round"
+                onClick={() => toggle(cabin)}
+                aria-label="Избранное"
+                aria-pressed={favorites.includes(cabin.id)}
+              >
+                <Icon
+                  name={
+                    favorites.includes(cabin.id) ? "heart-olive" : "heart-dark"
+                  }
+                />
+              </button>
+              <button className="secondary" onClick={() => openSheet("photos")}>
+                Все фото
+              </button>
+            </div>
+            <div className="dots">
+              {cabin.gallery.map((p, i) => (
+                <button
+                  key={p}
+                  aria-label={"Фото " + (i + 1)}
+                  aria-pressed={i === photo}
+                  onClick={() => setPhoto(i)}
+                />
+              ))}
+            </div>
+          </section>
+          <section className="detail">
+            <div className="handle" />
+            <div className="row">
+              <h1>{cabin.name}</h1>
+              {id === "pine" && <small>★ 4,5</small>}
+            </div>
+            <p className="muted">
+              {id === "pine"
+                ? "Приозерский район · ~120 км от Петербурга"
+                : cabin.location}
+            </p>
+            <h3>Условия бронирования</h3>
+            {id === "pine" ? (
+              <div className="conditions">
+                <button onClick={() => openSheet("terms")}>
+                  <Icon name="pet" />
+                  Можно с питомцем
+                </button>
+                <button onClick={() => openSheet("terms")}>
+                  <Icon name="keypad" />
+                  Бесконтактное заселение
+                </button>
+              </div>
+            ) : (
+              <button className="secondary" onClick={() => openSheet("terms")}>
+                Посмотреть условия
+              </button>
+            )}
+            <div className="row">
+              <h3>Удобства</h3>
+              <button className="text-button" onClick={() => openSheet("info")}>
+                Подробнее о доме
+              </button>
+            </div>
+            <div className="amenities">
+              {(id === "pine"
+                ? ["wifi", "parking", "terrace", "kitchen", "grill", "windows"]
+                : cabin.tiles
+              ).map((t) => (
+                <div key={t}>
+                  <span className={"tile " + t}>
+                    <Icon name={t} />
+                  </span>
+                  {features[t]}
+                </div>
+              ))}
+            </div>
+            <div className="booking-bar">
+              <div>
+                <h2>от {priceText(cabin.price)}</h2>
+                <small>за ночь</small>
+              </div>
+              <a className="primary" href={"#request/" + cabin.id}>
+                Забронировать
+              </a>
+            </div>
+          </section>
+        </>
+      )}
+      {screen === "request" && (
+        <section className="inner">
+          <img src="/hemme/logo-dark.svg" alt="Hemme" />
+          <a
+            className="back"
+            href={"#home/" + cabin.id}
+            aria-label="Назад к домику"
+          >
+            <Icon name="back-dark" />
+          </a>
+          <h1>Оформление брони</h1>
+          <CabinCard cabin={cabin} />
+          <form onSubmit={submit} className="panel form-panel">
+            <h3>Ваша поездка</h3>
+            <TripFields trip={trip} change={setTrip} />
+            <label>
+              Комментарий к заявке
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                maxLength={600}
+                placeholder="Что важно знать администратору?"
+              />
+            </label>
+            {validDates && (
+              <p>
+                Итого{" "}
+                <strong>
+                  {priceText(
+                    (cabin.price *
+                      (Date.parse(trip.end) - Date.parse(trip.start))) /
+                      86400000,
+                  )}
+                </strong>
+              </p>
+            )}
+            {unavailable && (
+              <p role="alert">Этот домик уже занят. Выберите другие даты.</p>
+            )}
+            {!validDates && (
+              <p>Выберите будущую поездку с выездом после заезда.</p>
+            )}
+            <button
+              className="primary"
+              disabled={busy || !validDates || unavailable}
+            >
+              Отправить заявку
+            </button>
+          </form>
+        </section>
+      )}
+      {screen === "favorites" && (
+        <section className="inner">
+          <h1>Избранное</h1>
+          <div className="card-grid">
+            {cabins.filter((c) => favorites.includes(c.id)).map(card)}
+          </div>
+          {!favorites.length && (
+            <p>Сохраните понравившийся домик, нажав на сердце в каталоге.</p>
+          )}
+        </section>
+      )}
+      {(screen === "bookings" || screen === "admin") && (
+        <section className="inner">
+          <h1>{screen === "admin" ? "Заявки гостей" : "Мои бронирования"}</h1>
+          {screen === "admin" && (
+            <label className="object-select">
+              Объект администратора
+              <select
+                value={adminCabin}
+                onChange={(e) => setAdminCabin(e.target.value)}
+              >
+                {cabins.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {records.filter((b) => screen !== "admin" || b.cabin === adminCabin)
+            .length ? (
+            records
+              .filter((b) => screen !== "admin" || b.cabin === adminCabin)
+              .slice()
+              .reverse()
+              .map((b) => renderRecord(b, screen === "admin"))
+          ) : (
+            <div className="panel">
+              <h3>Заявок пока нет</h3>
+              <p>
+                {screen === "admin"
+                  ? "Здесь появятся заявки гостей этого объекта."
+                  : "Выберите домик и отправьте первую заявку."}
+              </p>
+              <a className="primary" href="#home">
+                К домикам
+              </a>
+            </div>
+          )}
+        </section>
+      )}
+      {screen === "profile" && (
+        <section className="inner">
+          <h1>Профиль</h1>
+          <div className="panel">
+            <h3>Демонстрационный режим</h3>
+            <p>
+              Заявки и избранное сохраняются в этом браузере. Здесь можно
+              проверить сценарий администратора.
+            </p>
+            <a className="primary" href="#admin">
+              Открыть админку
+            </a>
+          </div>
+        </section>
+      )}
+      {message && !sheet && (
+        <p role="alert" className="notice">
+          {message}
+        </p>
+      )}
+      <nav aria-label="Нижнее меню">
+        {tabs.map(([path, icon, label]) => (
+          <a
+            key={path}
+            className={active === path ? "selected" : ""}
+            href={"#" + path}
+            aria-label={label}
+            aria-current={active === path ? "page" : undefined}
+          >
+            <Icon name={icon} />
+          </a>
+        ))}
+      </nav>
+      {sheet && (
+        <Dialog
+          title={
+            {
+              dates: "Заезд и выезд",
+              guests: "Гости",
+              filters: "Фильтры",
+              photos: "Все фото",
+              info: "Подробнее о доме",
+              terms: "Условия бронирования",
+            }[sheet]
+          }
+          close={() => setSheet(null)}
+        >
+          {(sheet === "dates" || sheet === "guests") && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!draft.start || draft.end <= draft.start) {
+                  setMessage("Выезд должен быть позже заезда.");
+                  return;
+                }
+                setTrip(draft);
+                setSheet(null);
+                setMessage("");
+              }}
+            >
+              <TripFields trip={draft} change={setDraft} section={sheet} />
+              {message && <p role="alert">{message}</p>}
+              <button className="primary">Применить</button>
+            </form>
+          )}
+          {sheet === "filters" && (
+            <>
+              <label>
+                Удобства
+                <select
+                  value={draftFilter}
+                  onChange={(e) => setDraftFilter(e.target.value)}
+                >
+                  <option value="">Все домики</option>
+                  {Array.from(new Set(cabins.flatMap((c) => c.tiles))).map(
+                    (t) => (
+                      <option value={t} key={t}>
+                        {features[t]}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </label>
+              <button
+                className="primary"
+                onClick={() => {
+                  setFilter(draftFilter);
+                  setSheet(null);
+                  runSearch();
+                }}
+              >
+                Показать домики
+              </button>
+            </>
+          )}
+          {sheet === "photos" &&
+            cabin.gallery.map((p) => (
+              <img
+                className="sheet-photo"
+                key={p}
+                src={"/hemme/" + p + ".png"}
+                alt={cabin.name}
+              />
+            ))}
+          {sheet === "info" && (
+            <>
+              <h3>{cabin.name}</h3>
+              <p>{cabin.location}</p>
+              <p>{cabin.summary}</p>
+            </>
+          )}
+          {sheet === "terms" && (
+            <p>
+              Отправьте заявку с датами поездки. Администратор проверит
+              доступность домика и подтвердит бронирование.
+            </p>
+          )}
+        </Dialog>
+      )}
+    </main>
+  );
+}
