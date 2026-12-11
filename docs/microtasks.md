@@ -17,7 +17,7 @@
 [Редактируемая схема FigJam](https://www.figma.com/board/VatuKBVpug4wDD14STdWiZ). Основная сущность — заявка на бронирование. [Поля и связи](schema.md).
 
 ## МЗ-4 · Публикация
-[Работающее приложение](https://hemme-seven.vercel.app) опубликовано из ветки main [приватного репозитория Hemme](https://github.com/tatianasdsgn/hemme). В Vercel для Production и Preview заданы `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. [Первый деплой в Vercel](https://vercel.com/tatianasdsgn/hemme/DANbAgcfBBRFvCpnDNyLKyvup5mD) содержит версию, на которой гость и администратор проверили бронирование. К сдаче осталось приложить снимок Settings → Git с названием репозитория и снимок списка переменных, на котором видны только их имена.
+[Работающее приложение](https://hemme-seven.vercel.app) опубликовано из ветки main [приватного репозитория Hemme](https://github.com/tatianasdsgn/hemme). В Vercel для Production и Preview заданы `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. [Первый деплой в Vercel](https://vercel.com/tatianasdsgn/hemme/DANbAgcfBBRFvCpnDNyLKyvup5mD) содержит версию, на которой гость и администратор проверили бронирование. К ответу приложены [снимок Settings → Git](submission/vercel-git.png) и [снимок имён переменных](submission/vercel-environment.png).
 
 ## МЗ-5 · Документация
 [README](../README.md) содержит запуск, окружение, команды проверок и путь по интерфейсу. [CLAUDE.md](../CLAUDE.md) фиксирует правила заявок и календаря. В [DECISIONS.md](../DECISIONS.md) записано, почему подтверждение делает администратор и чем локальный режим отличается от общей базы.
