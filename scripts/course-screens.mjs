@@ -31,6 +31,10 @@ try {
   const page = await browser.newPage();
   await mkdir("docs/screens", { recursive: true });
   await page.addInitScript(() => {
+    localStorage.setItem(
+      "hemme:favorites:v1",
+      JSON.stringify(["pine", "forest"]),
+    );
     const start = new Date();
     start.setDate(start.getDate() + 1);
     const end = new Date(start);
@@ -75,13 +79,32 @@ try {
           origin + "/" + (showParam ? "?state=" + state : "") + "#" + hash,
         );
         await page
-          .locator(showParam ? ".state-view" : selector)
+          .locator(
+            showParam
+              ? name === "bookings" && state === "empty"
+                ? ".empty-art"
+                : ".state-view"
+              : selector,
+          )
           .first()
           .waitFor();
         await capture(page, width, name + "-" + state);
       }
     }
   }
+  await page.setViewportSize({ width: 393, height: 852 });
+  for (const section of ["favorites", "bookings"]) {
+    await page.goto(origin + "/?state=empty#" + section);
+    await page.locator(".empty-art").waitFor();
+    await capture(page, 393, section + "-empty");
+  }
+  await page.goto(origin + "/");
+  await page.getByRole("button", { name: "Фильтры" }).click();
+  await capture(page, 393, "filters-open");
+  await page
+    .locator(".filter-groups")
+    .evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await capture(page, 393, "filters-scroll");
   await mkdir("docs/screens/journey", { recursive: true });
   // Each stage is a synthetic approved trip. It stays inside this isolated browser.
   const stages = ["before", "arrival", "stay", "checkout", "finished"];
@@ -132,19 +155,19 @@ try {
     ["shared", "shared/pine,forest", ".cabin-card"],
     ["profile", "profile", "a[href='#personal']"],
     ["personal", "personal", "form.profile-view, .profile-view form"],
-    ["document", "document", ".profile-view form"],
+    ["document", "document", ".document-card"],
     ["hostview", "hostview", ".profile-view .panel"],
     ["history", "history", ".history-row"],
     ...stages.map((stage) => [
       "trip-" + stage,
       "trip/" + stage + "/overview",
-      ".journey .panel",
+      stage === "finished" ? ".journey.completed .stay-card" : ".stage-bar",
     ]),
     ...["route", "rules", "amenities", "help", "photo:route-gate"].map(
       (view) => [
         view.replace(":", "-"),
         "trip/stay/" + view,
-        view.startsWith("photo") ? ".journey .sheet-photo" : ".journey .panel",
+        view.startsWith("photo") ? ".photo-viewport img" : ".journey .panel",
       ],
     ),
     ...[1, 2, 3, 4].map((step) => [
@@ -163,7 +186,7 @@ try {
         location.hash = "bookings";
       });
       await page
-        .getByRole("heading", { name: "Мои бронирования", exact: true })
+        .getByRole("heading", { name: "Бронирования", exact: true })
         .waitFor();
       await page.evaluate((hash) => {
         location.hash = hash;

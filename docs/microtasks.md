@@ -1,7 +1,9 @@
 # Материалы для микрозаданий
 
 ## МЗ-1 · Окружение
-При проверке 11 декабря 2026 года команды вернули Node v26.13.1 и git version 2.50.1 (Apple Git-155). [Профиль GitHub](https://github.com/tatianasdsgn). К ответу нужен снимок терминала с обеими командами и результатами.
+12 декабря 2026 года в локальном сеансе zsh на Mac команда `node -v` вернула `v26.13.1`, а `git --version` — `git version 2.50.1 (Apple Git-155)`. [Снимок терминала](submission/terminal-versions.png) · [Профиль GitHub](https://github.com/tatianasdsgn).
+
+По [условию МЗ-1](https://lms.itmo.ru/mod/assign/view.php?id=54284) снимок и ссылку на профиль отправляют в чат курса. Указанный срок — 13 ноября 2026 года, 18:50 МСК. По общему правилу после начала следующей встречи микрозадание уже не принимается.
 
 ## МЗ-2 · Свойства компонента
 Компонент CourseCard находится в [components/course-card.tsx](../components/course-card.tsx).
@@ -17,7 +19,7 @@
 [Редактируемая схема FigJam](https://www.figma.com/board/VatuKBVpug4wDD14STdWiZ). Основная сущность — заявка на бронирование. [Поля и связи](schema.md).
 
 ## МЗ-4 · Публикация
-К сдаче понадобятся ссылка на работающий production-деплой и снимок Settings → Git в Vercel, где видно подключение приватного репозитория. Переменные приложения для общей базы — NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY. На снимке должны быть видны только имена переменных.
+[Работающее приложение](https://hemme-seven.vercel.app) опубликовано из ветки main [приватного репозитория Hemme](https://github.com/tatianasdsgn/hemme). В Vercel для Production и Preview заданы `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. [Первый деплой в Vercel](https://vercel.com/tatianasdsgn/hemme/DANbAgcfBBRFvCpnDNyLKyvup5mD) содержит версию, на которой гость и администратор проверили бронирование. К ответу приложены [снимок Settings → Git](submission/vercel-git.png) и [снимок имён переменных](submission/vercel-environment.png).
 
 ## МЗ-5 · Документация
 [README](../README.md) содержит запуск, окружение, команды проверок и путь по интерфейсу. [CLAUDE.md](../CLAUDE.md) фиксирует правила заявок и календаря. В [DECISIONS.md](../DECISIONS.md) записано, почему подтверждение делает администратор и чем локальный режим отличается от общей базы.

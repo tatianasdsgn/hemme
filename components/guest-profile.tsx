@@ -25,11 +25,15 @@ export function GuestProfile({
   records,
   user,
   children,
+  historyFromProfile = false,
+  scrollToReviews = false,
 }: {
   view: string;
   records: Booking[];
   user: string;
   children: ReactNode;
+  historyFromProfile?: boolean;
+  scrollToReviews?: boolean;
 }) {
   const [prefs, setPrefs] = useState<GuestPreferences>(blankPrefs),
     [error, setError] = useState(""),
@@ -37,6 +41,7 @@ export function GuestProfile({
     [finished, setFinished] = useState<{ b: Booking; s: Stay }[]>([]),
     [busy, setBusy] = useState(false);
   const demo = !cloud;
+  const editingPersonal = view === "personal" || view === "hostview";
   useEffect(() => {
     let live = true;
     if (cloud && !user) return;
@@ -53,7 +58,7 @@ export function GuestProfile({
     return () => {
       live = false;
     };
-  }, [user, view]);
+  }, [user, editingPersonal]);
   useEffect(() => {
     let live = true;
     Promise.all(
@@ -73,13 +78,17 @@ export function GuestProfile({
       live = false;
     };
   }, [records, user, view]);
-  async function save(p: GuestPreferences) {
+  useEffect(() => {
+    if (scrollToReviews && ready)
+      document.getElementById("profile-reviews")?.scrollIntoView();
+  }, [scrollToReviews, ready, finished]);
+  async function save(p: GuestPreferences, destination = "profile") {
     if (busy || !ready) return;
     setBusy(true);
     try {
       await putPrefs(p, user);
       setPrefs(p);
-      location.hash = "profile";
+      location.hash = destination;
     } catch {
       setError("Не удалось сохранить изменения.");
     } finally {
@@ -93,7 +102,9 @@ export function GuestProfile({
     profile: "Профиль",
     personal: "Личная информация",
     document: "Документ для заселения",
-    hostview: "Что увидит хозяин",
+    "document-add": "Добавить паспорт",
+    "document-edit": "Изменить паспорт",
+    hostview: "Данные гостя",
     history: "История поездок",
   };
   const history = finished.map(({ b }) => {
@@ -107,18 +118,43 @@ export function GuestProfile({
         <img src={"/hemme/" + c.id + ".png"} alt="" />
         <div>
           <h3>{c.name}</h3>
-          <small>{datesText(b.start, b.end)}</small>
+          <small>
+            {datesText(b.start, b.end)} {b.end.slice(0, 4)}
+          </small>
         </div>
       </a>
     );
   });
+  function fieldsBlock(keys: (typeof fields)[number][]) {
+    return keys.map(([key, label]) => (
+      <label className="kit-field" key={key}>
+        <small>{label}</small>
+        <input
+          maxLength={120}
+          value={prefs[key]}
+          onChange={(e) => setPrefs({ ...prefs, [key]: e.target.value })}
+          type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
+        />
+      </label>
+    ));
+  }
   return (
-    <section className="inner profile-view">
+    <section className={"inner profile-view profile-" + view}>
       <img src="/hemme/logo-dark.svg" alt="Hemme" />
-      {view !== "profile" && (
-        <Back href={view === "hostview" ? "#personal" : "#profile"} />
+      {view !== "profile" && view !== "hostview" && (
+        <Back
+          href={
+            view === "hostview"
+              ? "#personal"
+              : view.startsWith("document-")
+                ? "#document"
+                : view === "history" && !historyFromProfile
+                  ? "#bookings"
+                  : "#profile"
+          }
+        />
       )}
-      <h1>{title[view]}</h1>
+      {view !== "hostview" && <h1>{title[view]}</h1>}
       {error && <p role="alert">{error}</p>}
       {view === "profile" && (
         <>
@@ -153,23 +189,27 @@ export function GuestProfile({
                 }
               />
               <MenuLink
-                href="#history"
+                href="#history/profile"
                 title="История поездок"
                 detail="Все поездки"
               />
               {history.slice(0, 2)}
-              <h3>Мои отзывы</h3>
+              <h3 id="profile-reviews">Мои отзывы</h3>
               {finished.filter((r) => r.s.rating).length ? (
                 finished
                   .filter((r) => r.s.rating)
                   .map(({ b, s }) => (
-                    <div className="panel" key={b.id}>
+                    <a
+                      className="panel"
+                      key={b.id}
+                      href={"#details/" + b.cabin}
+                    >
                       <h3>
                         {cabins.find((c) => c.id === b.cabin)?.name} · ★{" "}
                         {s.rating} / 5
                       </h3>
                       <p>{s.review}</p>
-                    </div>
+                    </a>
                   ))
               ) : (
                 <p className="panel">Отзыв можно оставить после выезда.</p>
@@ -191,77 +231,114 @@ export function GuestProfile({
       )}
       {view === "personal" && (
         <form
-          className="panel form-panel"
           onSubmit={(e) => {
             e.preventDefault();
             void save(prefs);
           }}
         >
-          {fields.map(([key, label], i) => (
-            <div key={key}>
-              {i === 4 && <h3>Особые предпочтения</h3>}
-              <label>
-                {label}
-                <input
-                  maxLength={120}
-                  value={prefs[key]}
-                  onChange={(e) =>
-                    setPrefs({ ...prefs, [key]: e.target.value })
-                  }
-                  type={
-                    key === "email" ? "email" : key === "phone" ? "tel" : "text"
-                  }
-                />
-              </label>
-            </div>
-          ))}
-          <MenuLink href="#hostview" title="Что увидит хозяин" />
-          <button className="primary" disabled={busy || !ready}>
+          <div className="panel profile-fields">
+            {fieldsBlock(fields.slice(0, 4))}
+          </div>
+          <div className="panel profile-fields">
+            <h2>Особые предпочтения</h2>
+            <p className="muted">
+              Укажите, что хозяину учесть к вашему приезду. Заполнять
+              необязательно.
+            </p>
+            {fieldsBlock(fields.slice(4))}
+            <MenuLink href="#hostview" title="Что увидит хозяин" />
+          </div>
+          <button className="primary wide-action" disabled={busy || !ready}>
             Сохранить
           </button>
         </form>
       )}
       {view === "hostview" && (
-        <div className="panel">
+        <div className="panel guest-preview">
+          <header className="row">
+            <h1>Данные гостя</h1>
+            <a
+              aria-label="Закрыть"
+              className="kit-icon-button"
+              href="#personal"
+            >
+              <img alt="" src="/hemme/close-panel.svg" />
+            </a>
+          </header>
           <h3>{name}</h3>
-          {fields
-            .filter(([k]) => ["food", "breakfast", "room"].includes(k))
-            .map(([k, label]) => (
-              <p key={k}>
-                {label} · {prefs[k] || "Не указано"}
-              </p>
-            ))}
+          <div className="guest-wishes">
+            <h3>Пожелания гостя</h3>
+            {fields
+              .filter(([k]) => ["food", "breakfast", "room"].includes(k))
+              .map(([k, label]) => (
+                <p key={k}>
+                  {label} · {prefs[k] || "Не указано"}
+                </p>
+              ))}
+          </div>
         </div>
       )}
       {view === "document" && (
-        <form
-          className="panel form-panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save({ ...prefs, demoDocument: !prefs.demoDocument });
-          }}
-        >
-          <h3>
+        <div className="panel document-card">
+          <small className={"status" + (prefs.demoDocument ? " approved" : "")}>
+            {prefs.demoDocument ? "Добавлен" : "Не добавлен"}
+          </small>
+          <h3>{prefs.demoDocument ? "Паспорт" : "Паспорт гостя"}</h3>
+          {prefs.demoDocument && <h2>••••　•••• 42</h2>}
+          <p className="muted">
             {prefs.demoDocument
-              ? "Учебный документ"
-              : "Добавить учебный документ"}
-          </h3>
-          <p>
-            Для демонстрации используется образец. Реальные паспортные данные
-            вводить не требуется.
+              ? "Основной гость · " + name
+              : "Добавьте учебный образец документа для заселения."}
           </p>
-          <label>
-            Фамилия и имя
-            <input value="Александра К." readOnly />
-          </label>
-          <label>
-            Серия и номер
-            <input value="•••• ••••00" readOnly />
-          </label>
-          <button className="primary" disabled={!ready || busy}>
-            {prefs.demoDocument ? "Удалить образец" : "Сохранить образец"}
-          </button>
-        </form>
+          <a
+            className={prefs.demoDocument ? "secondary" : "primary"}
+            href={prefs.demoDocument ? "#document-edit" : "#document-add"}
+          >
+            {prefs.demoDocument ? "Изменить данные" : "Добавить паспорт"}
+          </a>
+        </div>
+      )}
+      {(view === "document-add" || view === "document-edit") && (
+        <>
+          <p className="muted">
+            Для заселения основного гостя · учебный образец
+          </p>
+          <form
+            className="panel profile-fields"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void save({ ...prefs, demoDocument: true }, "document");
+            }}
+          >
+            {[
+              ["Фамилия и имя", name],
+              ["Дата рождения", "ДД.ММ.ГГГГ"],
+              ["Серия и номер", "••••　•••• 42"],
+              ["Дата выдачи", "ДД.ММ.ГГГГ"],
+              ["Кем выдан", "Учебный образец"],
+            ].map(([label, value]) => (
+              <label className="kit-field" key={label}>
+                <small>{label}</small>
+                <input readOnly value={value} />
+              </label>
+            ))}
+            <button className="primary" disabled={!ready || busy}>
+              Сохранить документ
+            </button>
+            {prefs.demoDocument && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={() =>
+                  save({ ...prefs, demoDocument: false }, "document")
+                }
+              >
+                Удалить образец
+              </button>
+            )}
+          </form>
+        </>
       )}
     </section>
   );
