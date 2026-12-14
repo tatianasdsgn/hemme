@@ -5,6 +5,7 @@ test("гость отправляет заявку, администратор �
   page,
 }) => {
   await page.setViewportSize({ width: 393, height: 852 });
+  await page.clock.setFixedTime(new Date("2027-02-11T12:00:00Z"));
   await page.goto("/");
   await expect(
     page.getByRole("heading", { name: "Где остановиться" }),
@@ -14,22 +15,31 @@ test("гость отправляет заявку, администратор �
     .getByRole("link", { name: "Открыть домик «" + cabin + "»" })
     .click();
   await page.getByRole("link", { name: "Забронировать" }).click();
+  await expect(page.getByRole("button", { name: /^Заезд и выезд/ })).toContainText(
+    "12–14 февраля",
+  );
   await page.getByLabel("Комментарий к заявке").fill("Приедем вечером");
   await page.getByRole("button", { name: "Отправить заявку" }).click();
   await expect(page.getByText("Ожидает подтверждения")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Приедем вечером")).toBeVisible();
+  const request = page.getByRole("article").filter({ hasText: "Приедем вечером" });
+  await expect(request.getByRole("heading", { name: cabin })).toBeVisible();
+  await expect(request).toContainText("12–14 февраля");
+  await expect(request).toContainText("Ожидает подтверждения");
   await page.getByRole("link", { name: "Профиль" }).click();
   await page.getByRole("link", { name: "Открыть админку" }).click();
   await page.getByLabel("Объект администратора").selectOption("forest");
   await expect(page.getByText("Заявок пока нет")).toBeVisible();
   await page.getByLabel("Объект администратора").selectOption("pine");
-  await page.getByRole("button", { name: "Подтвердить", exact: true }).click();
+  await expect(request).toContainText("12–14 февраля");
+  await expect(request).toContainText("Даты свободны");
+  await request.getByRole("button", { name: "Подтвердить", exact: true }).click();
   await page.getByRole("link", { name: "Мои бронирования" }).click();
   await expect(
     page.getByText("Поездка подтверждена", { exact: true }),
   ).toBeVisible();
   await page.goto("/#request/pine");
+  await expect(page.getByText("Этот домик уже занят. Выберите другие даты.")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Отправить заявку" }),
   ).toBeDisabled();
@@ -54,6 +64,8 @@ test("поиск, избранное и отказ работают в моби�
   await page.getByRole("button", { name: "Отклонить" }).click();
   await page.goto("/#bookings");
   await expect(page.getByText("Отклонена", { exact: true })).toBeVisible();
+  await page.goto("/#request/rock");
+  await expect(page.getByRole("button", { name: "Отправить заявку" })).toBeEnabled();
 });
 
 test("большая группа сохраняется из поиска в заявку и кабинет администратора", async ({

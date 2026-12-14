@@ -26,6 +26,18 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
+test("неполный JSON возвращает 400 до обращения к сервису подбора", async () => {
+  const response = await POST(
+    new Request("http://localhost/api/recommendations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{",
+    }),
+  );
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual({ message: "Введите описание поездки." });
+  expect(fetch).not.toHaveBeenCalled();
+});
 test("пустое описание останавливается до сетевого вызова", async () => {
   expect((await POST(request("  "))).status).toBe(400);
   expect(fetch).not.toHaveBeenCalled();
