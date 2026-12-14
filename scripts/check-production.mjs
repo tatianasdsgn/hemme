@@ -31,7 +31,8 @@ try {
 
   const invalid = await page.request.post(url + "api/recommendations", {
     headers: { "Content-Type": "application/json" },
-    data: "{",
+    // A string would be JSON-quoted by Playwright. Send one raw byte.
+    data: Buffer.from("{"),
   });
   assert.equal(invalid.status(), 400);
   assert.equal((await invalid.json()).message, "Введите описание поездки.");
