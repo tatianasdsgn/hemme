@@ -1,0 +1,23 @@
+Hemme | Regression test | after
+https://github.com/tatianasdsgn/hemme/commit/aec721f5a7d31f418958ea1ceb11819a1f2c23f3
+Clean checkout, npm ci, Node v24.24.0, 2026-12-14 22:58:24 UTC
+PLAYWRIGHT_CHANNEL=chrome npm run test:e2e -- tests/e2e/cabin-link.spec.ts
+
+> technical-literacy-starter@1.0.0 test:e2e
+> playwright test tests/e2e/cabin-link.spec.ts
+
+[WebServer] (node:7899) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:7900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:7903) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/cabin-link.spec.ts:4:3 › недоступный домик по ссылке #home/removed не заменяется другим (1.3s)
+  ✓  2 [chromium] › tests/e2e/cabin-link.spec.ts:4:3 › недоступный домик по ссылке #request/removed не заменяется другим (957ms)
+  ✓  3 [chromium] › tests/e2e/cabin-link.spec.ts:4:3 › недоступный домик по ссылке #request не заменяется другим (987ms)
+
+  3 passed (9.0s)
+Exit code 0

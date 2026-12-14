@@ -1,0 +1,130 @@
+Hemme | Regression test | before
+https://github.com/tatianasdsgn/hemme/commit/0e75992ac81264d7f422a3a62be83adf9b6d591e
+Clean checkout, npm ci, Node v24.24.0, 2026-12-14 22:57:51 UTC
+PLAYWRIGHT_CHANNEL=chrome npm run test:e2e -- tests/e2e/cabin-link.spec.ts
+
+> technical-literacy-starter@1.0.0 test:e2e
+> playwright test tests/e2e/cabin-link.spec.ts
+
+[WebServer] (node:7792) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:7793) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:7796) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/e2e/cabin-link.spec.ts:4:3 › недоступный домик по ссылке #home/removed не заменяется другим (4.5s)
+(node:7812) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [chromium] › tests/e2e/cabin-link.spec.ts:4:3 › недоступный домик по ссылке #request/removed не заменяется другим (4.3s)
+(node:7841) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  3 [chromium] › tests/e2e/cabin-link.spec.ts:4:3 › недоступный домик по ссылке #request не заменяется другим (4.3s)
+
+
+  1) [chromium] › tests/e2e/cabin-link.spec.ts:4:3 › недоступный домик по ссылке #home/removed не заменяется другим 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Домик не найден' })
+    Expected: visible
+    Timeout: 3000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'Домик не найден' }) with timeout 3000ms
+      - waiting for getByRole('heading', { name: 'Домик не найден' })
+
+
+      4 |   test(`недоступный домик по ссылке #${route} не заменяется другим`, async ({ page }) => {
+      5 |     await page.goto("/#" + route);
+    > 6 |     await expect(page.getByRole("heading", { name: "Домик не найден" })).toBeVisible({ timeout: 3000 });
+        |                                                                          ^
+      7 |     await expect(page.getByRole("button", { name: "Отправить заявку" })).toHaveCount(0);
+      8 |     await page.getByRole("link", { name: "Вернуться в каталог" }).click();
+      9 |     await expect(page.getByRole("heading", { name: "Где остановиться" })).toBeVisible();
+        at /private/tmp/hemme-kt4.sQbIhgjD/before/tests/e2e/cabin-link.spec.ts:6:74
+
+    Error Context: test-results/cabin-link-недоступный-дом-de121-emoved-не-заменяется-другим-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/cabin-link-недоступный-дом-de121-emoved-не-заменяется-другим-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/cabin-link-недоступный-дом-de121-emoved-не-заменяется-другим-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › tests/e2e/cabin-link.spec.ts:4:3 › недоступный домик по ссылке #request/removed не заменяется другим 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Домик не найден' })
+    Expected: visible
+    Timeout: 3000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'Домик не найден' }) with timeout 3000ms
+      - waiting for getByRole('heading', { name: 'Домик не найден' })
+
+
+      4 |   test(`недоступный домик по ссылке #${route} не заменяется другим`, async ({ page }) => {
+      5 |     await page.goto("/#" + route);
+    > 6 |     await expect(page.getByRole("heading", { name: "Домик не найден" })).toBeVisible({ timeout: 3000 });
+        |                                                                          ^
+      7 |     await expect(page.getByRole("button", { name: "Отправить заявку" })).toHaveCount(0);
+      8 |     await page.getByRole("link", { name: "Вернуться в каталог" }).click();
+      9 |     await expect(page.getByRole("heading", { name: "Где остановиться" })).toBeVisible();
+        at /private/tmp/hemme-kt4.sQbIhgjD/before/tests/e2e/cabin-link.spec.ts:6:74
+
+    Error Context: test-results/cabin-link-недоступный-дом-74852-emoved-не-заменяется-другим-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/cabin-link-недоступный-дом-74852-emoved-не-заменяется-другим-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/cabin-link-недоступный-дом-74852-emoved-не-заменяется-другим-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › tests/e2e/cabin-link.spec.ts:4:3 › недоступный домик по ссылке #request не заменяется другим 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Домик не найден' })
+    Expected: visible
+    Timeout: 3000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'Домик не найден' }) with timeout 3000ms
+      - waiting for getByRole('heading', { name: 'Домик не найден' })
+
+
+      4 |   test(`недоступный домик по ссылке #${route} не заменяется другим`, async ({ page }) => {
+      5 |     await page.goto("/#" + route);
+    > 6 |     await expect(page.getByRole("heading", { name: "Домик не найден" })).toBeVisible({ timeout: 3000 });
+        |                                                                          ^
+      7 |     await expect(page.getByRole("button", { name: "Отправить заявку" })).toHaveCount(0);
+      8 |     await page.getByRole("link", { name: "Вернуться в каталог" }).click();
+      9 |     await expect(page.getByRole("heading", { name: "Где остановиться" })).toBeVisible();
+        at /private/tmp/hemme-kt4.sQbIhgjD/before/tests/e2e/cabin-link.spec.ts:6:74
+
+    Error Context: test-results/cabin-link-недоступный-дом-27442-equest-не-заменяется-другим-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/cabin-link-недоступный-дом-27442-equest-не-заменяется-другим-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/cabin-link-недоступный-дом-27442-equest-не-заменяется-другим-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [chromium] › tests/e2e/cabin-link.spec.ts:4:3 › недоступный домик по ссылке #home/removed не заменяется другим 
+    [chromium] › tests/e2e/cabin-link.spec.ts:4:3 › недоступный домик по ссылке #request/removed не заменяется другим 
+    [chromium] › tests/e2e/cabin-link.spec.ts:4:3 › недоступный домик по ссылке #request не заменяется другим 
+Exit code 1

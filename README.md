@@ -2,7 +2,7 @@
 
 Мобильный прототип поиска домиков и оформления заявок по [макету Hemme](https://www.figma.com/design/6T4kR5FCfwUCuN1DqjXrYX/?node-id=39-25164).
 
-[Открыть Hemme](https://hemme-seven.vercel.app) · [Проверка бронирования на опубликованной версии](docs/acceptance.md)
+[Открыть Hemme](https://hemme-seven.vercel.app) · [Проверка бронирования на опубликованной версии](docs/acceptance.md) · [КТ-4](docs/kt4.md)
 
 ## Запуск
 Для воспроизводимого запуска используйте Node 24 и npm. В папке репозитория выполните:
