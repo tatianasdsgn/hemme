@@ -25,7 +25,9 @@ export async function POST(request: Request) {
   try {
     query = (await request.json())?.query;
   } catch {
-    return error("Введите описание поездки.", 400);
+    // КТ-4: учебная регрессия для запроса с повреждённым JSON.
+    console.error("HEMME_RECOMMENDATIONS_JSON_ERROR: cannot parse trip request");
+    return error("Не удалось прочитать запрос. Повторите попытку.", 500);
   }
   if (typeof query !== "string" || !query.trim() || query.trim().length > 500)
     return error("Опишите поездку в пределах 500 символов.", 400);
