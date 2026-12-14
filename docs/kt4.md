@@ -28,6 +28,8 @@
 
 [Видео с двумя ролями](submission/hemme-booking.mp4) · [Подключение Git](submission/vercel-git.png) · [Настройки окружения без значений](submission/vercel-environment.png) · [Проверка Supabase](security.md) · [Статус Preview в PR](https://github.com/tatianasdsgn/hemme/pull/2#issuecomment-7716974918)
 
+При отправке в main последним шагом тестирования в GitHub Actions запускается [проверка публичного адреса](../scripts/check-production.mjs). В чистом браузере она открывает каталог, проверяет ответ календаря Supabase, наличие формы входа и обработку неполного JSON. Учётные данные для этого шага не нужны. Скрипт проверяет сайт, доступный по адресу в момент запуска.
+
 ## 5. Откат
 
 Учебная версия отвечала 500 на неполный JSON. После [git revert](https://github.com/tatianasdsgn/hemme/commit/512f4a36cbe1494faa04844605a90974229ab092) Vercel автоматически выпустил рабочую версию. На том же запросе снова получен ответ 400. [Список деплоев](submission/vercel-rollback.png) · [Решение и команда для повторной проверки](../DECISIONS.md)
