@@ -96,7 +96,13 @@ export function CabinAssistant({ signedIn }: { signedIn: boolean }) {
             }}
           />
         </label>
-        <p>Описание получит ИИ. Не указывайте контакты и личные данные.</p>
+        <p>
+          Запрос получит DeepSeek через Token Harbor. Сервис может сохранить
+          текст и ответ для обучения моделей. Не указывайте личные данные.{" "}
+          <a href="https://tokenharbor.ai/privacy" target="_blank" rel="noopener noreferrer">
+            Условия сервиса
+          </a>
+        </p>
         {!preview && ((cloud && !signedIn) || needsLogin) ? (
           <a href="/?llm=open#profile" className="primary">Войти для подбора</a>
         ) : (
