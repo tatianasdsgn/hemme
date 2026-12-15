@@ -4,7 +4,7 @@ import { POST } from "@/app/api/recommendations/route";
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({
     auth: {
-      getUser: async () => ({ data: { user: { id: "demo" } }, error: null }),
+      getUser: async (token: string) => ({ data: { user: { id: token } }, error: null }),
     },
   }),
 }));
@@ -15,6 +15,7 @@ const request = (query: string, signedIn = false) =>
     body: JSON.stringify({ query }),
   });
 beforeEach(() => {
+  vi.stubEnv("TOKENHARBOR_API_KEY", "");
   vi.stubEnv("HEMME_LLM_ENDPOINT", "https://model.invalid/chat/completions");
   vi.stubEnv("HEMME_LLM_MODEL", "test-model");
   vi.stubEnv("HEMME_LLM_KEY", "fixture");
@@ -69,55 +70,57 @@ test("ответ на тестовой подстановке содержит �
   expect((await POST(request("С террасой", true))).status).toBe(502);
 });
 
-function onVercel() {
-  vi.stubEnv("HEMME_LLM_KEY", "");
-  vi.stubEnv("HEMME_LLM_MODEL", "");
-  vi.stubEnv("HEMME_LLM_ENDPOINT", "");
-  vi.stubEnv("VERCEL", "1");
-  const r = request("  Хочу баню  ", true);
-  r.headers.set("x-vercel-oidc-token", "server-token");
-  return r;
+function harborRequest() {
+  vi.stubEnv("TOKENHARBOR_API_KEY", "server-token");
+  return request("  Хочу баню  ", true);
 }
 
-test("Vercel отправляет Mistral только описание и каталог, гостевой токен остаётся в Hemme", async () => {
-  const r = onVercel();
+test("DeepSeek получает только запрос и каталог через бесплатный маршрут Token Harbor", async () => {
+  const r = harborRequest();
   vi.mocked(fetch).mockResolvedValueOnce(
     Response.json({
-      choices: [{ message: { content: JSON.stringify({
-        answer: "В Лесной тишине есть баня.", cabins: ["forest", "forest"],
-      }) } }],
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              answer: "В Лесной тишине есть баня.",
+              cabins: ["forest", "forest"],
+            }),
+          },
+        },
+      ],
     }),
   );
   const response = await POST(r);
   expect(await response.json()).toEqual({
-    answer: "В Лесной тишине есть баня.", cabins: ["forest"],
+    answer: "В Лесной тишине есть баня.",
+    cabins: ["forest"],
   });
   expect(fetch).toHaveBeenCalledTimes(1);
   const [url, options] = vi.mocked(fetch).mock.calls[0];
-  expect(url).toBe("https://ai-gateway.vercel.sh/v1/chat/completions");
+  expect(url).toBe("https://tokenharbor.ai/v1/chat/completions");
   expect(options?.redirect).toBe("error");
   expect(new Headers(options?.headers).get("authorization")).toBe("Bearer server-token");
   expect(JSON.stringify(options)).not.toContain("test-session");
   const body = JSON.parse(String(options?.body));
-  expect(body.model).toBe("mistral/mistral-small");
+  expect(body.model).toBe("deepseek-v4.1-flash:free");
+  expect(body.response_format.type).toBe("json_object");
   expect(body.messages).toHaveLength(2);
   expect(body.messages[1]).toEqual({ role: "user", content: "Хочу баню" });
   expect(body.messages[0].content).toContain("Лесная тишина");
 });
 
-test("при неполных настройках своего API токен Vercel никуда не уходит", async () => {
-  const r = onVercel();
-  vi.stubEnv("HEMME_LLM_ENDPOINT", "https://model.invalid/v1");
-  vi.stubEnv("HEMME_LLM_MODEL", "another");
+test("при неполной конфигурации токен из запроса не даёт доступа к модели", async () => {
+  vi.stubEnv("HEMME_LLM_KEY", "");
+  const r = request("Хочу баню", true);
+  r.headers.set("x-vercel-oidc-token", "test-token");
   expect((await POST(r)).status).toBe(503);
   expect(fetch).not.toHaveBeenCalled();
 });
 
-test("вне Vercel заголовок клиента не включает доступ к шлюзу", async () => {
-  const r = onVercel();
-  vi.stubEnv("VERCEL", "");
-  vi.stubEnv("VERCEL_OIDC_TOKEN", "");
-  expect((await POST(r)).status).toBe(503);
+test("небезопасный адрес для отдельной модели запрещён", async () => {
+  vi.stubEnv("HEMME_LLM_ENDPOINT", "http://model.invalid/api");
+  expect((await POST(request("Хочу баню", true))).status).toBe(503);
   expect(fetch).not.toHaveBeenCalled();
 });
 
@@ -127,8 +130,33 @@ test("таймаут, лимит и сбой модели различаются
     .mockResolvedValueOnce(new Response("secret", { status: 429 }))
     .mockResolvedValueOnce(new Response("secret", { status: 502 }));
   for (const status of [504, 429, 502]) {
-    const response = await POST(onVercel());
+    const response = await POST(harborRequest());
     expect(response.status).toBe(status);
     expect(await response.text()).not.toContain("secret");
+  }
+});
+
+test("седьмой запрос за минуту не уходит к модели, у другого гостя свой лимит", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.mocked(fetch).mockImplementation(async () =>
+      Response.json({
+        choices: [{ message: { content: JSON.stringify({ answer: "Есть баня", cabins: ["forest"] }) } }],
+      }),
+    );
+    const ask = (guest: string) => {
+      const r = request("Баня в лесу");
+      r.headers.set("Authorization", "Bearer " + guest);
+      return POST(r);
+    };
+    for (let i = 0; i < 6; i++)
+      expect((await ask("alice")).status).toBe(200);
+    expect((await ask("alice")).status).toBe(429);
+    expect(fetch).toHaveBeenCalledTimes(6);
+    expect((await ask("bob")).status).toBe(200);
+    vi.advanceTimersByTime(60000);
+    expect((await ask("alice")).status).toBe(200);
+  } finally {
+    vi.useRealTimers();
   }
 });

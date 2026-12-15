@@ -1,7 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
 import { cabins, features } from "@/lib/hemme";
+import { createRecommendationLimit } from "@/lib/recommendation-limit";
 
-const gateway = "https://ai-gateway.vercel.sh/v1/chat/completions";
+const allowRecommendation = createRecommendationLimit();
+const harborEndpoint = "https://tokenharbor.ai/v1/chat/completions";
+const freeModel = "deepseek-v4.1-flash:free";
 const catalog = cabins.map((cabin) => ({
   id: cabin.id,
   name: cabin.name,
@@ -20,24 +23,19 @@ const instructions = [
   JSON.stringify(catalog),
 ].join("\n");
 
-function providerConfig(request: Request) {
+function providerConfig() {
+  // Ключ Token Harbor используется только на этом адресе и только для :free.
+  const harborKey = process.env.TOKENHARBOR_API_KEY?.trim();
+  if (harborKey)
+    return { endpoint: harborEndpoint, model: freeModel, key: harborKey };
+
   const endpoint = process.env.HEMME_LLM_ENDPOINT?.trim();
   const model = process.env.HEMME_LLM_MODEL?.trim();
   const key = process.env.HEMME_LLM_KEY?.trim();
-  if (endpoint || key) {
-    if (!endpoint || !key || !model || !URL.canParse(endpoint)) return null;
-    const url = new URL(endpoint);
-    if (url.protocol !== "https:" || url.username || url.password) return null;
-    return { endpoint, model, key };
-  }
-
-  // Временный токен Vercel можно отправлять только на адрес AI Gateway.
-  // Сессия гостя нужна лишь для проверки входа в Supabase.
-  const oidc = process.env.VERCEL === "1"
-    ? request.headers.get("x-vercel-oidc-token")
-    : process.env.VERCEL_OIDC_TOKEN;
-  if (!oidc) return null;
-  return { endpoint: gateway, model: model || "mistral/mistral-small", key: oidc };
+  if (!endpoint || !key || !model || !URL.canParse(endpoint)) return null;
+  const url = new URL(endpoint);
+  if (url.protocol !== "https:" || url.username || url.password) return null;
+  return { endpoint, model, key };
 }
 
 function error(message: string, status: number) {
@@ -53,7 +51,7 @@ export async function POST(request: Request) {
   }
   if (typeof query !== "string" || !query.trim() || query.trim().length > 500)
     return error("Опишите поездку в пределах 500 символов.", 400);
-  const provider = providerConfig(request);
+  const provider = providerConfig();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!provider || !url || !publicKey)
@@ -73,6 +71,8 @@ export async function POST(request: Request) {
     const { data, error: authError } = await auth.auth.getUser(token);
     if (authError || !data.user)
       return error("Войдите в профиль ещё раз.", 401);
+    if (!allowRecommendation(data.user.id))
+      return error("Можно сделать шесть подборов в минуту. Попробуйте чуть позже.", 429);
     const response = await fetch(provider.endpoint, {
       method: "POST",
       redirect: "error",
@@ -85,8 +85,8 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model: provider.model,
         max_tokens: 450,
-        ...(provider.endpoint === gateway && {
-          temperature: 0.1,
+        ...(provider.endpoint === harborEndpoint && provider.model === freeModel && {
+          thinking: { type: "disabled" },
           response_format: { type: "json_object" },
         }),
         messages: [
@@ -95,6 +95,7 @@ export async function POST(request: Request) {
         ],
       }),
     });
+    if (!response.ok) console.warn("Hemme: ответ сервиса подбора", response.status);
     if (response.status === 429 || response.status === 402)
       return error("Лимит подбора исчерпан. Попробуйте позже.", 429);
     if (response.status === 504 || response.status === 408)

@@ -1,0 +1,54 @@
+import { readFile } from "node:fs/promises";
+import { setTimeout as wait } from "node:timers/promises";
+import { chromium } from "@playwright/test";
+
+const spec = await readFile(new URL("../docs/llm-evals.md", import.meta.url), "utf8");
+const cases = spec.split("## Как проверить")[0].split("\n")
+  .filter((line) => /^\| \d+ \|/.test(line))
+  .map((line) => {
+    const [, number, query, expected] = line.split("|").map((cell) => cell.trim());
+    return { number, query: query === "Пустой запрос" ? "" : query, expected };
+  });
+if (cases.length !== 10) throw Error("Проверьте таблицу из десяти примеров.");
+if (process.argv.includes("--list")) {
+  for (const item of cases) console.log(item.number, item.query || "(пустой запрос)", item.expected);
+  process.exit(0);
+}
+
+const origin = "https://hemme-seven.vercel.app";
+const browser = await chromium.launch({
+  headless: false,
+  channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+});
+try {
+  const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
+  await page.goto(origin + "/#profile", { waitUntil: "domcontentloaded" });
+  console.log("Войдите тестовым гостем в открывшемся окне. На это есть 5 минут.");
+  await page.getByRole("heading", { name: "Гость Hemme" }).waitFor({ timeout: 300000 });
+  await page.goto(origin + "/?llm=open", { waitUntil: "domcontentloaded" });
+  const panel = page.locator(".assistant-disclosure");
+  const submit = panel.getByRole("button", { name: "Подобрать с ИИ" });
+  await submit.waitFor();
+  let calls = 0;
+  page.on("request", (request) => {
+    if (request.url() === origin + "/api/recommendations") calls++;
+  });
+  for (const item of cases) {
+    const before = calls;
+    await panel.getByRole("textbox").fill(item.query);
+    await submit.click();
+    const response = panel.locator('[role="status"], [aria-live="polite"] p');
+    await response.first().waitFor();
+    const answer = await response.first().innerText();
+    const cabins = await panel.locator('a[href^="#home/"]').allInnerTexts();
+    console.log(JSON.stringify({ ...item, answer, cabins, requests: calls - before }));
+    if (!item.query && calls !== before) throw Error("Пустой запрос ушёл на сервер.");
+    if (item.query && await panel.getByRole("status").isVisible()) {
+      throw Error("Подбор недоступен. Остановили прогон, чтобы сохранить лимит.");
+    }
+    // Учитываем ограничение сервера в шесть запросов за минуту.
+    if (item.query && item !== cases.at(-1)) await wait(10500);
+  }
+} finally {
+  await browser.close();
+}
