@@ -6,6 +6,14 @@ import { cabins } from "@/lib/hemme";
 const timeoutMessage = "Подбор занял слишком много времени. Попробуйте ещё раз.";
 const errorMessage = "Подбор временно недоступен. Попробуйте позже.";
 
+// Служебная пометка иногда попадает и в текст, хотя ссылка уже есть под ним.
+function guestAnswer(answer: string) {
+  return answer.replace(
+    /\s*\(id\s*[:=]\s*([a-z0-9_-]+)\)/gi,
+    (label, id: string) => cabins.some((c) => c.id === id) ? "" : label,
+  ).trim();
+}
+
 export function CabinAssistant({ signedIn }: { signedIn: boolean }) {
   const disclosure = useRef<HTMLDetailsElement>(null);
   const responseBlock = useRef<HTMLDivElement>(null);
@@ -119,7 +127,7 @@ export function CabinAssistant({ signedIn }: { signedIn: boolean }) {
         {preview && <a className="menu-row" href="/?llm=open">Открыть подбор</a>}
         {result && (
           <div ref={responseBlock} aria-live="polite">
-            <p>{result.answer}</p>
+            <p>{guestAnswer(result.answer)}</p>
             {result.cabins.map((id) => {
               const cabin = cabins.find((c) => c.id === id);
               return cabin && (

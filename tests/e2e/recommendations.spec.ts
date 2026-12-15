@@ -29,7 +29,7 @@ test("пустой ввод, повтор после ошибки и перех�
     expect(route.request().postDataJSON()).toEqual({ query: "Хочу баню" });
     return calls === 1
       ? route.fulfill({ status: 504, json: { message: "Попробуйте ещё раз." } })
-      : route.fulfill({ json: { answer: "Здесь есть баня на дровах.", cabins: ["forest"] } });
+      : route.fulfill({ json: { answer: "Здесь есть баня на дровах (id=forest).", cabins: ["forest"] } });
   });
   await page.goto("/?llm=open");
   const panel = page.locator(".assistant-disclosure");
@@ -41,7 +41,8 @@ test("пустой ввод, повтор после ошибки и перех�
   await submit.click();
   await expect(panel.getByRole("status")).toContainText("Попробуйте ещё раз");
   await submit.click();
-  await expect(panel.getByText("Здесь есть баня на дровах.")).toBeVisible();
+  await expect(panel.getByText("Здесь есть баня на дровах.", { exact: true })).toBeVisible();
+  await expect(panel).not.toContainText("id=forest");
   const link = panel.getByRole("link", { name: /Лесная тишина/ });
   await expect.poll(async () => {
     const rect = await link.boundingBox();
