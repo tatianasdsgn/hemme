@@ -1,21 +1,49 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { cloud } from "@/lib/cloud";
 import { cabins } from "@/lib/hemme";
 
-export function CabinAssistant() {
+const timeoutMessage = "Подбор занял слишком много времени. Попробуйте ещё раз.";
+const errorMessage = "Подбор временно недоступен. Попробуйте позже.";
+
+export function CabinAssistant({ signedIn }: { signedIn: boolean }) {
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  const [preview, setPreview] = useState("");
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState("");
+  const [needsLogin, setNeedsLogin] = useState(false);
   const [result, setResult] = useState<{
     answer: string;
     cabins: string[];
   } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const mode = new URL(location.href).searchParams.get("llm");
+    const panel = disclosure.current;
+    if (!panel || !mode || !["open", "loading", "error", "timeout"].includes(mode))
+      return;
+    panel.open = true;
+    if (mode !== "open") {
+      setPreview(mode);
+      setQuery("Хочу домик у воды с террасой");
+      if (mode === "error") setMessage(errorMessage);
+      if (mode === "timeout") setMessage(timeoutMessage);
+    }
+    const frame = requestAnimationFrame(() => panel.scrollIntoView({ block: "center" }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (busy || !query.trim()) return;
-    setBusy(true);
+    if (preview || busy) return;
     setResult(null);
+    setNeedsLogin(false);
+    if (!query.trim()) {
+      setMessage("Опишите, как вы хотите отдохнуть.");
+      return;
+    }
+    setBusy(true);
     setMessage("");
     try {
       const session = cloud
@@ -27,46 +55,71 @@ export function CabinAssistant() {
       const response = await fetch("/api/recommendations", {
         method: "POST",
         headers,
+        signal: AbortSignal.timeout(22000),
         body: JSON.stringify({ query: query.trim() }),
       });
       const data = await response.json();
       if (response.ok) setResult(data);
-      else setMessage(data.message || "Не удалось подобрать домик.");
-    } catch {
-      setMessage("Не удалось связаться с Hemme. Попробуйте позже.");
+      else {
+        setNeedsLogin(response.status === 401);
+        setMessage(data.message || errorMessage);
+      }
+    } catch (cause) {
+      setMessage(
+        cause instanceof Error && cause.name === "TimeoutError"
+          ? timeoutMessage
+          : "Не удалось связаться с Hemme. Попробуйте позже.",
+      );
     } finally {
       setBusy(false);
     }
   }
+
+  const loading = busy || preview === "loading";
   return (
-    <form onSubmit={submit} className="panel form-panel">
-      <h3>Подбор по описанию</h3>
-      <label>
-        Как вы хотите отдохнуть?
-        <textarea
-          value={query}
-          maxLength={500}
-          required
-          placeholder="Хочу домик у воды с террасой"
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </label>
-      <button className="primary" disabled={busy || !query.trim()}>
-        {busy ? "Подбираем…" : "Подобрать с ИИ"}
-      </button>
-      {message && <p role="status">{message}</p>}
-      {result && (
-        <div aria-live="polite">
-          <p>{result.answer}</p>
-          {cabins
-            .filter((c) => result.cabins.includes(c.id))
-            .map((c) => (
-              <a key={c.id} className="menu-row" href={"#home/" + c.id}>
-                {c.name} ›
-              </a>
-            ))}
-        </div>
-      )}
-    </form>
+    <details ref={disclosure} className="assistant-disclosure">
+      <summary>Подобрать домик по описанию</summary>
+      <form onSubmit={submit} className="panel form-panel">
+        <h3>Подбор по описанию</h3>
+        <label>
+          Как вы хотите отдохнуть?
+          <textarea
+            value={query}
+            maxLength={500}
+            readOnly={busy || !!preview}
+            placeholder="Хочу домик у воды с террасой"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setResult(null);
+              setMessage("");
+              setNeedsLogin(false);
+            }}
+          />
+        </label>
+        <p>Описание получит ИИ. Не указывайте контакты и личные данные.</p>
+        {!preview && ((cloud && !signedIn) || needsLogin) ? (
+          <a href="/?llm=open#profile" className="primary">Войти для подбора</a>
+        ) : (
+          <button className="primary" disabled={loading || !!preview}>
+            {loading ? "Подбираем…" : "Подобрать с ИИ"}
+          </button>
+        )}
+        {message && <p role="status">{message}</p>}
+        {preview && <a className="menu-row" href="/?llm=open">Открыть подбор</a>}
+        {result && (
+          <div aria-live="polite">
+            <p>{result.answer}</p>
+            {result.cabins.map((id) => {
+              const cabin = cabins.find((c) => c.id === id);
+              return cabin && (
+                <a key={id} className="menu-row" href={"#home/" + id}>
+                  {cabin.name} ›
+                </a>
+              );
+            })}
+          </div>
+        )}
+      </form>
+    </details>
   );
 }

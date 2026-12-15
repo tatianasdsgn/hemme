@@ -617,10 +617,7 @@ export default function HemmeApp() {
                 </button>
               </div>
             )}
-            <details className="assistant-disclosure">
-              <summary>Подобрать домик по описанию</summary>
-              <CabinAssistant />
-            </details>
+            <CabinAssistant signedIn={!!live.account} />
           </section>
         </>
       )}

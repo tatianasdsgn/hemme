@@ -42,3 +42,9 @@
 ```sh
 curl -i -H 'Content-Type: application/json' --data-binary '{' https://hemme-seven.vercel.app/api/recommendations
 ```
+
+## 15 декабря 2026 · Выбор модели для подбора
+
+Я предложила рассмотреть DeepSeek и Mistral. По предложению агента выбрала [Mistral Small](https://vercel.com/ai-gateway/models/mistral/mistral-small) через Vercel AI Gateway. Она доступна в пределах [бесплатного лимита](https://vercel.com/docs/ai-gateway/pricing). Для [DeepSeek V3.2](https://vercel.com/ai-gateway/models/deepseek/deepseek-v3.2) через тот же сервис на момент выбора нужны платные кредиты.
+
+Решение принято. Vercel даёт серверу временный токен, поэтому не нужно выдавать постоянный ключ для работы сайта. Модель получает только описание поездки и открытые карточки. Создание и подтверждение брони остаются за гостем и администратором. Состояния подбора можно показать по ссылке без расхода лимита.

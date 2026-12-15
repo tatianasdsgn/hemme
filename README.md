@@ -52,4 +52,10 @@ npm run test:e2e
 Установка тестовой базы и двух аккаунтов описана в [supabase/README.md](supabase/README.md). Для работы с Supabase задайте NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY при сборке. При отсутствии обеих переменных доступна локальная демонстрация.
 
 ## Подбор по описанию
-Панель под каталогом обращается к серверному обработчику /api/recommendations. После выбора модели потребуются три серверные переменные из .env.example и вход через Supabase. Сведения о запросах и критериях проверки собраны в [docs/llm-evals.md](docs/llm-evals.md).
+Войдите в профиль, откройте [подбор](https://hemme-seven.vercel.app/?llm=open) и опишите поездку. Например, «Хочу террасу и выход к воде». Помощник объяснит выбор и даст ссылку на домик. Даты и окончательную стоимость проверьте в карточке.
+
+Обработчик `POST /api/recommendations` проверяет вход через Supabase и обращается к Mistral Small через Vercel AI Gateway. Он передаёт текст из формы и три открытые карточки. Не вводите контакты, пароли или данные документов.
+
+- На Vercel нужна поддержка OIDC. В среде Vercel (`VERCEL`) функция получает временный токен от платформы с каждым запросом. Постоянный ключ модели не требуется.
+- Локально можно использовать действующий `VERCEL_OIDC_TOKEN` из своего проекта Vercel. Для другого совместимого сервиса задайте вместе `HEMME_LLM_ENDPOINT` (полный HTTPS-адрес Chat Completions), `HEMME_LLM_MODEL` и `HEMME_LLM_KEY`. Только на сервере. Без подключения к Supabase и провайдеру доступен обычный каталог.
+- Для показа [ожидания](https://hemme-seven.vercel.app/?llm=loading), [ошибки](https://hemme-seven.vercel.app/?llm=error) и [таймаута](https://hemme-seven.vercel.app/?llm=timeout) запросы к модели не выполняются. [Критерии и результаты проверки](docs/llm-evals.md).
