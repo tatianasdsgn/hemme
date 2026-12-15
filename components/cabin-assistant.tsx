@@ -8,6 +8,7 @@ const errorMessage = "Подбор временно недоступен. Поп
 
 export function CabinAssistant({ signedIn }: { signedIn: boolean }) {
   const disclosure = useRef<HTMLDetailsElement>(null);
+  const responseBlock = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState("");
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState("");
@@ -33,6 +34,10 @@ export function CabinAssistant({ signedIn }: { signedIn: boolean }) {
     const frame = requestAnimationFrame(() => panel.scrollIntoView({ block: "center" }));
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  useEffect(() => {
+    if (result) responseBlock.current?.scrollIntoView({ block: "center" });
+  }, [result]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -113,7 +118,7 @@ export function CabinAssistant({ signedIn }: { signedIn: boolean }) {
         {message && <p role="status">{message}</p>}
         {preview && <a className="menu-row" href="/?llm=open">Открыть подбор</a>}
         {result && (
-          <div aria-live="polite">
+          <div ref={responseBlock} aria-live="polite">
             <p>{result.answer}</p>
             {result.cabins.map((id) => {
               const cabin = cabins.find((c) => c.id === id);

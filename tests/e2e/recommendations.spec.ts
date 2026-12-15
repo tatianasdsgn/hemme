@@ -22,6 +22,7 @@ test("состояния подбора открываются по ссылке
 });
 
 test("пустой ввод, повтор после ошибки и переход из ответа в домик", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 730 });
   let calls = 0;
   await page.route("**/api/recommendations", (route) => {
     calls++;
@@ -41,7 +42,13 @@ test("пустой ввод, повтор после ошибки и перех�
   await expect(panel.getByRole("status")).toContainText("Попробуйте ещё раз");
   await submit.click();
   await expect(panel.getByText("Здесь есть баня на дровах.")).toBeVisible();
-  await panel.getByRole("link", { name: /Лесная тишина/ }).click();
+  const link = panel.getByRole("link", { name: /Лесная тишина/ });
+  await expect.poll(async () => {
+    const rect = await link.boundingBox();
+    const nav = await page.locator("nav").boundingBox();
+    return !!rect && !!nav && rect.y + rect.height <= nav.y;
+  }).toBe(true);
+  await link.click();
   await expect(page).toHaveURL(/#home\/forest$/);
   expect(calls).toBe(2);
 });
