@@ -1,6 +1,6 @@
 # Hemme
 
-Мобильный прототип поиска домиков и оформления заявок по [макету Hemme](https://www.figma.com/design/6T4kR5FCfwUCuN1DqjXrYX/?node-id=39-25164).
+Адаптивный прототип поиска домиков и оформления заявок по [макету Hemme](https://www.figma.com/design/6T4kR5FCfwUCuN1DqjXrYX/?node-id=39-25164).
 
 [Открыть Hemme](https://hemme-seven.vercel.app) · [Проверка бронирования на опубликованной версии](docs/acceptance.md) · [КТ-4](docs/kt4.md)
 
@@ -54,9 +54,22 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Снимки пяти основных экранов находятся в [docs/screens](docs/screens). В [папке journey](docs/screens/journey) есть 24 дополнительных варианта экрана на ширинах 375, 768 и 1440 px, включая заселение, переписку, профиль и отзыв. Чтобы повторить съёмку в демонстрационном режиме, запустите приложение на порту 3100, затем выполните `node scripts/course-screens.mjs`. Для установленного Chrome можно задать `PLAYWRIGHT_CHANNEL=chrome`.
+Снимки пяти основных экранов находятся в [docs/screens](docs/screens). В [папке journey](docs/screens/journey) есть 24 дополнительных варианта экрана на ширинах 375, 768 и 1440 px, включая заселение, переписку, профиль и отзыв. Чтобы повторить съёмку в демонстрационном режиме, запустите приложение на порту 3100, затем выполните `node scripts/course-screens.mjs`. Для установленного Chrome можно задать `PLAYWRIGHT_CHANNEL=chrome`. Для отдельной проверки на движке Safari установите `npx playwright install webkit` и запустите `PLAYWRIGHT_BROWSER=webkit npm run test:e2e`.
 
 [Описание продукта](PRODUCT.md) · [Правила разработки](CLAUDE.md) · [Токены интерфейса](DESIGN.md) · [История решений](DECISIONS.md) · [Материалы к сдаче](docs/course.md) · [Микрозадания](docs/microtasks.md) · [Критерии приёмки](docs/acceptance.md)
+
+## Как выглядит адаптив
+
+| Экран | Телефон | Планшет | Компьютер |
+| --- | --- | --- | --- |
+| Каталог | [375 px](docs/screens/home-success-375.png) | [768 px](docs/screens/home-success-768.png) | [1440 px](docs/screens/home-success-1440.png) |
+| Поиск при прокрутке | [375 px](docs/screens/home-compact-375.png) | [768 px](docs/screens/home-compact-768.png) | [1440 px](docs/screens/home-compact-1440.png) |
+| Домик | [375 px](docs/screens/cabin-success-375.png) | [768 px](docs/screens/cabin-success-768.png) | [1440 px](docs/screens/cabin-success-1440.png) |
+| Оформление | [375 px](docs/screens/request-form-375.png) | [768 px](docs/screens/request-form-768.png) | [1440 px](docs/screens/request-form-1440.png) |
+| Заявки гостя | [375 px](docs/screens/bookings-success-375.png) | [768 px](docs/screens/bookings-success-768.png) | [1440 px](docs/screens/bookings-success-1440.png) |
+| Админка | [375 px](docs/screens/admin-success-375.png) | [768 px](docs/screens/admin-success-768.png) | [1440 px](docs/screens/admin-success-1440.png) |
+
+[Сценарий проверки](docs/specs/responsive.md) включает смену ширины при открытом поиске и подтверждение заявки с проверкой календаря.
 
 ## Проверяемые состояния КТ-2
 Параметр state находится перед знаком #. Без параметра открывается реальный экран. Параметры предназначены для воспроизводимой демонстрации преподавателю.

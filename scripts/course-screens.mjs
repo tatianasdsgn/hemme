@@ -22,6 +22,17 @@ async function capture(page, width, name) {
     ),
     0,
   );
+  // Проверяем сами блоки, даже если overflow-x у родителя скрывает ошибку.
+  const problems = await page.evaluate(() => {
+    const blocks = document.querySelectorAll(
+      "main, .inner, .panel, .search-form, .card-grid, .cabin-card, .detail, .booking-block, .kit-dialog[open]",
+    );
+    return [...blocks].filter((el) => {
+      const box = el.getBoundingClientRect();
+      return box.left < -1 || box.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 1;
+    }).map((el) => el.className);
+  });
+  assert.deepEqual(problems, [], name + " " + width + " — блок выходит за границы");
   await page.screenshot({
     path: "docs/screens/" + name + "-" + width + ".png",
   });
@@ -71,7 +82,7 @@ try {
           ? name === "request"
             ? ["form", "success", "error"]
             : ["success", "loading", "empty", "error"]
-          : ["success"];
+          : name === "request" ? ["form", "success"] : ["success"];
       for (const state of states) {
         const showParam =
           state === "success" ? name === "request" : state !== "form";
@@ -88,6 +99,8 @@ try {
           )
           .first()
           .waitFor();
+        if (name === "home" && state === "success")
+          await page.locator('.favorite[aria-pressed="true"]').first().waitFor();
         await capture(page, width, name + "-" + state);
         if (name === "home" && state === "success") {
           await page.emulateMedia({ reducedMotion: "reduce" });
@@ -111,6 +124,8 @@ try {
     await capture(page, 393, section + "-empty");
   }
   await page.goto(origin + "/");
+  await page.locator('.favorite[aria-pressed="true"]').first().waitFor();
+  await capture(page, 393, "home-success");
   await page.getByRole("button", { name: "Фильтры" }).click();
   await capture(page, 393, "filters-open");
   await page
@@ -121,6 +136,7 @@ try {
   // Each stage is a synthetic approved trip. It stays inside this isolated browser.
   const stages = ["before", "arrival", "stay", "checkout", "finished"];
   await page.goto(origin + "/");
+  await page.locator('.favorite[aria-pressed="true"]').first().waitFor();
   await page.evaluate((stages) => {
     const bookings = stages.map((stage, i) => ({
       id: stage,
