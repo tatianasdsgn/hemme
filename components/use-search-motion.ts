@@ -50,6 +50,12 @@ export function useSearchMotion(blocked: boolean) {
     function draw(s: number) {
       position.current = s;
       const moving = s > start;
+      // До скрытия поля снимаем фокус. Иначе WebKit при смене ширины
+      // прокручивает страницу обратно к уже скрытому полю ввода.
+      const focused = document.activeElement;
+      if (moving && focused instanceof HTMLInputElement && fields.contains(focused)) {
+        focused.blur();
+      }
       fields.toggleAttribute("data-morph", moving);
       dock.toggleAttribute("data-morph", moving);
       if (!moving) {

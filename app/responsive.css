@@ -38,6 +38,11 @@ nav a span,
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+@media (max-width: 392px) {
+  .search-row .field {
+    font-size: var(--text-small);
+  }
+}
 @media (max-width: 699px) {
   .amenities > div {
     max-width: 68px;
