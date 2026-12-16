@@ -34,11 +34,11 @@ export function AccountPanel({
   }
   if (account)
     return (
-      <div className="panel">
+      <div className="grid gap-1 wrap-anywhere">
         <h3>{account.admin ? "Администратор" : "Гость Hemme"}</h3>
         <p>{account.email}</p>
         <button
-          className="secondary"
+          className="secondary mt-2"
           onClick={async () => {
             const { error } = await cloud!.auth.signOut();
             if (error) setMessage("Не удалось выйти. Повторите попытку.");
