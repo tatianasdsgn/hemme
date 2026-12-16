@@ -280,18 +280,18 @@ small {
   margin-top: -24px;
   border-radius: var(--radius-card) var(--radius-card) 0 0;
   background: var(--color-list);
-  padding: var(--space-24) var(--space-16) var(--space-24);
+  padding: var(--space-16) var(--space-16) var(--space-24);
   min-height: 58vh;
 }
 .app-shell:has(.catalog) {
   background: var(--color-list);
 }
 .catalog h1 {
-  margin: 0 0 var(--space-20);
+  margin: 0 0 var(--space-16);
 }
 .card-grid {
   display: grid;
-  gap: var(--space-24);
+  gap: var(--space-16);
 }
 .cabin-card {
   position: relative;
