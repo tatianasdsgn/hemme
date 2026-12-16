@@ -64,7 +64,7 @@
   right: -1px;
   top: -1px;
   min-width: 18px;
-  line-height: 18px;
+  line-height: var(--leading-18);
   border-radius: var(--radius-pill);
   background: var(--color-accent);
   font-size: var(--text-caption);
@@ -115,7 +115,7 @@
   display: block;
   margin-top: var(--space-4);
   font-weight: 400;
-  line-height: var(--leading-16, 16px);
+  line-height: var(--leading-16);
 }
 .popup :global(.place-choices) {
   gap: var(--space-4);

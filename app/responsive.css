@@ -99,7 +99,7 @@ nav a span,
     align-items: center;
     height: var(--header);
     padding: 0 var(--gutter);
-    border-radius: 0;
+    border-radius: var(--radius-flat);
     gap: var(--space-8);
     background: var(--color-canvas);
   }
