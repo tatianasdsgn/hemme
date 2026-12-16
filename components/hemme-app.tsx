@@ -16,6 +16,7 @@ import { CabinGallery } from "./cabin-gallery";
 import { KitDialog } from "./kit-dialog";
 import { GuestPicker } from "./guest-picker";
 import { FilterPanel } from "./filter-panel";
+import { AdminRequests } from "./admin-requests";
 import { GuestBookings } from "./guest-bookings";
 import { EmptyCollection } from "./empty-collection";
 import { matchesFilters, type SearchFilters } from "@/lib/search-filters";
@@ -38,7 +39,6 @@ import {
   occupied,
   readBookings,
   bookingKey,
-  statusLabels,
   type Booking,
   type GuestSummary,
   type Cabin,
@@ -397,64 +397,6 @@ export default function HemmeApp() {
     setGuestSummary(b.guestSummary ?? null);
     setComment(b.comment);
     location.hash = "request/" + b.cabin;
-  }
-  function renderRecord(b: Booking, admin: boolean) {
-    const c = cabins.find((c) => c.id === b.cabin)!;
-    const clash = isBusy(b.cabin, b.start, b.end);
-    return (
-      <article className="booking-block" key={b.id}>
-        <div className="booking-lead">
-          <img src={"/hemme/" + c.id + ".png"} alt="" />
-          <div>
-            <span className={"status " + b.status}>
-              {statusLabels[b.status]}
-            </span>
-            <h3>{c.name}</h3>
-          </div>
-        </div>
-        <p>
-          {datesText(b.start, b.end)} · {guestsText(b)}
-        </p>
-        {b.guestSummary && <GuestSummaryList value={b.guestSummary} />}
-        {b.comment && <p className="note">{b.comment}</p>}
-        {b.status === "approved" && (
-          <a
-            className="primary"
-            href={
-              "#" +
-              (admin ? "owner-trip" : "trip") +
-              "/" +
-              b.id +
-              "/" +
-              (admin ? "chat" : "overview")
-            }
-          >
-            {admin ? "Открыть чат с гостем" : "Открыть поездку"}
-          </a>
-        )}
-        {admin && b.status === "pending" && (
-          <>
-            <p>{clash ? "Даты заняты" : "Даты свободны"}</p>
-            <div className="actions">
-              <button
-                className="primary"
-                disabled={busy || clash}
-                onClick={() => decide(b.id, "approved")}
-              >
-                Подтвердить
-              </button>
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => decide(b.id, "declined")}
-              >
-                Отклонить
-              </button>
-            </div>
-          </>
-        )}
-      </article>
-    );
   }
   const visibleRecords = records.filter((b) =>
     screen === "admin"
@@ -938,61 +880,27 @@ export default function HemmeApp() {
       {!collectionEmpty && !singleTrip && screen === "bookings" && (
         <GuestBookings records={visibleRecords} actions={{ edit: editBooking, cancel, busy }} />
       )}
-      {screen === "admin" && (
-          <section className={"inner " + (screen === "admin" && canAdmin ? "admin-layout" : "booking-list")}>
-            <h1>Заявки гостей</h1>
-            {screen === "admin" && canAdmin && (
-              <aside className="availability">
-                <label className="object-select">
-                  Объект администратора
-                  <select value={adminCabin} onChange={(e) => setAdminCabin(e.target.value)}>
-                    {ownedCabins.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </label>
-                {adminCabin && (
-                  <>
-                    {sheet !== "adminCalendar" && (
-                      <div className="inline-calendar">
-                        <CabinCalendar isOccupied={(a, b) => isBusy(adminCabin, a, b)} />
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => openSheet("adminCalendar")}
-                    >
-                      Календарь домика
-                    </button>
-                  </>
-                )}
-              </aside>
-            )}
-            <div className="records">
-              {screen === "admin" && !canAdmin ? (
-                <p>Войдите под учётной записью администратора объекта.</p>
-              ) : visibleRecords.length ? (
-                visibleRecords
-                  .slice()
-                  .reverse()
-                  .map((b) => renderRecord(b, screen === "admin"))
-              ) : (
-                <div className="panel">
-                  <h3>Заявок пока нет</h3>
-                  <p>
-                    {screen === "admin"
-                      ? "Здесь появятся заявки гостей этого объекта."
-                      : "Выберите домик и отправьте первую заявку."}
-                  </p>
-                  <a className="primary" href="#home">
-                    К домикам
-                  </a>
-                </div>
-              )}
-            </div>
-          </section>
-        )}
+      {screen === "admin" && (canAdmin ? (
+        <AdminRequests
+          cabins={ownedCabins}
+          cabin={adminCabin}
+          selectCabin={setAdminCabin}
+          records={visibleRecords}
+          isOccupied={(start, end) => isBusy(adminCabin, start, end)}
+          openCalendar={() => openSheet("adminCalendar")}
+          calendarOpen={sheet === "adminCalendar"}
+          busy={busy}
+          decide={decide}
+        />
+      ) : (
+        <section className="inner booking-list">
+          <h1>Заявки гостей</h1>
+          <div className="records">
+            <p>Войдите под учётной записью администратора объекта.</p>
+            <a className="primary" href="#profile">Перейти в профиль</a>
+          </div>
+        </section>
+      ))}
       {(screen === "trip" || screen === "owner-trip") &&
         (activeBooking ? (
           <TripJourney

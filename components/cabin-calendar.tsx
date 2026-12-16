@@ -18,13 +18,15 @@ const dayLabel = new Intl.DateTimeFormat("ru", {
 
 export function CabinCalendar({
   isOccupied,
+  initialDate,
   selection,
 }: {
   isOccupied: (start: string, end: string) => boolean;
+  initialDate?: string;
   selection?: Selection;
 }) {
   const today = dateKey(new Date());
-  const initial = selection?.trip.start || today;
+  const initial = selection?.trip.start || initialDate || today;
   const [month, setMonth] = useState(
     () => new Date(initial.slice(0, 7) + "-01T12:00"),
   );
