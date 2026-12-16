@@ -1,0 +1,72 @@
+Hemme · Локальный PostgreSQL в PGlite · 16 декабря 2026
+Две тестовые роли гостя, один администратор и анонимный сеанс. auth.uid() и auth.users воспроизведены локально. Сетевых запросов к Supabase нет.
+OK 202612110001_booking.sql
+OK 202612110002_guest_journey.sql
+OK 202612110003_booking_guest_summary.sql
+OK 202612120001_guest_counts.sql
+
+1. Посетитель видит пустой календарь
+select * from public.hemme_calendar()
+[] → []
+
+2. Чужие заявки до входа закрыты
+select status, adults from public.bookings
+[] → "permission denied for table bookings"
+
+3. У нового гостя пока нет поездок
+select status, adults from public.bookings
+[] → []
+
+4. Нельзя назначить себя администратором
+update public.profiles set role='admin' where id=auth.uid()
+[] → "permission denied for table profiles"
+
+5. Ноль взрослых отклоняется функцией базы
+select public.hemme_save_request('pine',current_date+10,current_date+12,$1,0,'тест',$2,null) as id
+[0,null] → "INVALID_TRIP"
+
+Гость A создал заявку
+select public.hemme_save_request('pine',current_date+10,current_date+12,$1,0,'тест',$2,null) as id
+[2,null] → 47be003c-68ae-4016-8997-836cc8bd792e
+
+6. Гость А видит созданную заявку
+select status, adults from public.bookings
+[] → [{"status":"pending","adults":2}]
+
+7. Гость А исправляет число взрослых
+select public.hemme_save_request('pine',current_date+10,current_date+12,$1,0,'тест',$2,null) as id
+[3,"47be003c-68ae-4016-8997-836cc8bd792e"] → [{"id":"47be003c-68ae-4016-8997-836cc8bd792e"}]
+
+8. Гость Б не видит заявку А
+select status, adults from public.bookings
+[] → []
+
+9. Гость Б не может изменить заявку А
+select public.hemme_save_request('pine',current_date+10,current_date+12,$1,0,'тест',$2,null) as id
+[4,"47be003c-68ae-4016-8997-836cc8bd792e"] → "REQUEST_UNAVAILABLE"
+
+10. Гость Б не может подтвердить заявку А
+select public.hemme_decide($1,'approved')
+["47be003c-68ae-4016-8997-836cc8bd792e"] → "REQUEST_UNAVAILABLE"
+
+11. Администратор видит изменения А
+select status, adults from public.bookings
+[] → [{"status":"pending","adults":3}]
+
+Администратор подтвердил заявку
+select public.hemme_decide($1,'approved')
+47be003c-68ae-4016-8997-836cc8bd792e
+
+12. Статус у гостя А изменился
+select status, adults from public.bookings
+[] → [{"status":"approved","adults":3}]
+
+13. Повторная заявка на эти ночи отклонена
+select public.hemme_save_request('pine',current_date+10,current_date+12,$1,0,'тест',$2,null) as id
+[1,null] → "DATES_TAKEN"
+
+14. Без входа виден только занятый интервал
+select cabin_id, check_in-current_date as arrival, check_out-current_date as departure from public.hemme_calendar()
+[] → [{"cabin_id":"pine","arrival":10,"departure":12}]
+
+Проверок пройдено — 14
