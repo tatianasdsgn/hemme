@@ -14,7 +14,7 @@ export const cabins = [
     location: "Выборгский район · сосновый лес",
     summary: "Панорамные окна и баня на дровах",
     price: 7200,
-    tiles: ["forest-feature", "sauna", "parking", "kitchen", "windows"],
+    tiles: ["windows", "sauna", "wifi", "kitchen", "parking"],
     gallery: ["forest"],
   },
   {
@@ -23,7 +23,7 @@ export const cabins = [
     location: "Карельский перешеек · берег Вуоксы",
     summary: "Вид на воду и прокат сапов",
     price: 9600,
-    tiles: ["water", "rock-feature", "sup", "windows"],
+    tiles: ["water", "sup", "windows"],
     gallery: ["rock"],
   },
 ];
@@ -33,11 +33,9 @@ export const features: Record<string, string> = {
   water: "У воды",
   kitchen: "Кухня",
   grill: "Мангал",
-  "forest-feature": "Лес",
   sauna: "Баня",
   parking: "Парковка",
   windows: "Панорамные окна",
-  "rock-feature": "У берега",
   sup: "Сапы",
   wifi: "Wi-Fi",
 };

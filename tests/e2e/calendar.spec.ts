@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 test("календарь блокирует занятые ночи и разрешает выезд в день следующего заезда", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 375, height: 852 });
   await page.clock.setFixedTime(new Date("2027-02-01T12:00:00Z"));
   await page.addInitScript(() => {
     localStorage.setItem(

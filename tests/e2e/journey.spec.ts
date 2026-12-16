@@ -74,6 +74,7 @@ test("путь гостя от подтверждения до опублико�
 test("общая подборка открывается в другом контексте без аккаунта", async ({
   page,
   browser,
+  browserName,
 }) => {
   await page.addInitScript(() =>
     localStorage.setItem(
@@ -84,18 +85,27 @@ test("общая подборка открывается в другом кон�
   await page.goto("/#favorites");
   await page.getByRole("button", { name: "Поделиться подборкой" }).click();
   const url = await page.getByLabel("Ссылка на подборку").inputValue();
-  await page
-    .context()
-    .grantPermissions(["clipboard-write", "clipboard-read"], {
+  if (browserName === "chromium") {
+    await page.context().grantPermissions(["clipboard-write", "clipboard-read"], {
       origin: new URL(url).origin,
     });
+  }
   await page.getByRole("button", { name: "Скопировать ссылку" }).click();
   await expect(
     page.getByRole("dialog", { name: "Ссылка скопирована" }),
   ).toBeVisible();
-  await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe(url);
+  if (browserName === "webkit") {
+    // WebKit не поддерживает разрешение clipboard-read в Playwright.
+    await page.evaluate(() => {
+      const field = document.createElement("textarea");
+      document.querySelector("dialog[open]")!.append(field);
+      field.focus();
+    });
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+v" : "Control+v");
+    await expect(page.locator("dialog[open] textarea")).toHaveValue(url);
+  } else {
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+  }
   await page.getByRole("button", { name: "Готово", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const viewer = await browser.newContext();

@@ -182,7 +182,7 @@ export default function HemmeApp() {
   useEffect(() => setSelection(null), [live.account?.id]);
   useEffect(() => {
     setTrip(initialTrip());
-    function navigate() {
+    function navigate(event?: HashChangeEvent) {
       const mode = new URL(location.href).searchParams.get("llm");
       const initial =
         mode === "open"
@@ -200,7 +200,9 @@ export default function HemmeApp() {
       setMessage("");
       setPhoto(0);
       setSheet(null);
-      window.scrollTo(0, 0);
+      // Гость может прокрутить каталог, пока загружается JavaScript.
+      // Сбрасываем позицию только при переходе на другой экран.
+      if (event) window.scrollTo(0, 0);
     }
     function sync() {
       try {
@@ -517,9 +519,42 @@ export default function HemmeApp() {
         profile: "Профиль",
       } as Record<string, string>
     )[screen] ?? "Поездка";
+  const showTabs =
+    screen !== "assistant" &&
+    screen !== "shared" &&
+    screen !== "hostview" &&
+    !(
+      (screen === "trip" || screen === "owner-trip") &&
+      (tripSection?.startsWith("photo") || tripSection === "review")
+    );
+  const navigation = showTabs && (
+    <nav aria-label="Основное меню">
+      <a
+        className="desktop-brand"
+        href={preview ? "./#home" : "#home"}
+        aria-label="Hemme — на главную"
+      >
+        <img src="/hemme/logo-dark.svg" alt="Hemme" />
+      </a>
+      {tabs.map(([path, icon, label]) => (
+        <a
+          key={path}
+          className={active === path ? "selected" : ""}
+          href={(preview ? "./#" : "#") + path}
+          aria-label={label}
+          aria-current={active === path ? "page" : undefined}
+          title={label}
+        >
+          <Icon name={icon} />
+          <span>{label}</span>
+        </a>
+      ))}
+    </nav>
+  );
   if ((formScreen || expanded || (screen === "home" && id)) && !cabin)
     return (
-      <main className="app-shell">
+      <main className="app-shell status-screen">
+        {navigation}
         <section className="inner state-view">
           <h1>Домик не найден</h1>
           <p>
@@ -534,7 +569,8 @@ export default function HemmeApp() {
     );
   if (showStatus)
     return (
-      <main className="app-shell">
+      <main className="app-shell status-screen">
+        {navigation}
         <ScreenStatus
           state={preview || "loading"}
           form={formScreen}
@@ -545,6 +581,7 @@ export default function HemmeApp() {
     );
   return (
     <main className="app-shell">
+      {navigation}
       {listing && (
         <>
           <CatalogSearch
@@ -597,7 +634,7 @@ export default function HemmeApp() {
         />
       )}
       {(screen === "home" || expanded) && cabin && (
-        <>
+        <div className="cabin-layout">
           <section className={"gallery" + (expanded ? " compact-gallery" : "")}>
             <img
               className="gallery-photo"
@@ -772,10 +809,10 @@ export default function HemmeApp() {
               </a>
             </div>
           </section>
-        </>
+        </div>
       )}
       {formScreen && cabin && (
-        <section className="inner">
+        <section className="inner request-layout">
           <img src="/hemme/logo-dark.svg" alt="Hemme" />
           <a
             className="back"
@@ -921,7 +958,7 @@ export default function HemmeApp() {
       {!collectionEmpty &&
         !singleTrip &&
         (screen === "bookings" || screen === "admin") && (
-          <section className="inner">
+          <section className={"inner " + (screen === "admin" && canAdmin ? "admin-layout" : "booking-list")}>
             {screen === "bookings" && (
               <div className="collection-brand booking-list-brand">
                 <img
@@ -934,49 +971,55 @@ export default function HemmeApp() {
             )}
             <h1>{screen === "admin" ? "Заявки гостей" : "Бронирования"}</h1>
             {screen === "admin" && canAdmin && (
-              <label className="object-select">
-                Объект администратора
-                <select
-                  value={adminCabin}
-                  onChange={(e) => setAdminCabin(e.target.value)}
-                >
-                  {ownedCabins.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <aside className="availability">
+                <label className="object-select">
+                  Объект администратора
+                  <select value={adminCabin} onChange={(e) => setAdminCabin(e.target.value)}>
+                    {ownedCabins.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </label>
+                {adminCabin && (
+                  <>
+                    {sheet !== "adminCalendar" && (
+                      <div className="inline-calendar">
+                        <CabinCalendar isOccupied={(a, b) => isBusy(adminCabin, a, b)} />
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => openSheet("adminCalendar")}
+                    >
+                      Календарь домика
+                    </button>
+                  </>
+                )}
+              </aside>
             )}
-            {screen === "admin" && canAdmin && adminCabin && (
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => openSheet("adminCalendar")}
-              >
-                Календарь домика
-              </button>
-            )}
-            {screen === "admin" && !canAdmin ? (
-              <p>Войдите под учётной записью администратора объекта.</p>
-            ) : visibleRecords.length ? (
-              visibleRecords
-                .slice()
-                .reverse()
-                .map((b) => renderRecord(b, screen === "admin"))
-            ) : (
-              <div className="panel">
-                <h3>Заявок пока нет</h3>
-                <p>
-                  {screen === "admin"
-                    ? "Здесь появятся заявки гостей этого объекта."
-                    : "Выберите домик и отправьте первую заявку."}
-                </p>
-                <a className="primary" href="#home">
-                  К домикам
-                </a>
-              </div>
-            )}
+            <div className="records">
+              {screen === "admin" && !canAdmin ? (
+                <p>Войдите под учётной записью администратора объекта.</p>
+              ) : visibleRecords.length ? (
+                visibleRecords
+                  .slice()
+                  .reverse()
+                  .map((b) => renderRecord(b, screen === "admin"))
+              ) : (
+                <div className="panel">
+                  <h3>Заявок пока нет</h3>
+                  <p>
+                    {screen === "admin"
+                      ? "Здесь появятся заявки гостей этого объекта."
+                      : "Выберите домик и отправьте первую заявку."}
+                  </p>
+                  <a className="primary" href="#home">
+                    К домикам
+                  </a>
+                </div>
+              )}
+            </div>
           </section>
         )}
       {(screen === "trip" || screen === "owner-trip") &&
@@ -1045,27 +1088,6 @@ export default function HemmeApp() {
           {message}
         </p>
       )}
-      {screen !== "assistant" &&
-        screen !== "shared" &&
-        screen !== "hostview" &&
-        !(
-          (screen === "trip" || screen === "owner-trip") &&
-          (tripSection?.startsWith("photo") || tripSection === "review")
-        ) && (
-          <nav aria-label="Нижнее меню">
-            {tabs.map(([path, icon, label]) => (
-              <a
-                key={path}
-                className={active === path ? "selected" : ""}
-                href={(preview ? "./#" : "#") + path}
-                aria-label={label}
-                aria-current={active === path ? "page" : undefined}
-              >
-                <Icon name={icon} />
-              </a>
-            ))}
-          </nav>
-        )}
       {sheet === "filters" && (
         <FilterPanel
           value={filter}

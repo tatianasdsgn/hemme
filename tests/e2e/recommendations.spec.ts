@@ -132,7 +132,7 @@ test("поиск поездки и подсказки по заселению р
   expect(requests).toBe(0);
 });
 
-test("выход из подбора во время запроса оставляет гостя на главной", async ({ page }) => {
+test("выход из подбора во время запроса оставляет гостя на главной", async ({ page, browserName }) => {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
   await page.route("**/api/recommendations", async (route) => {
@@ -140,16 +140,32 @@ test("выход из подбора во время запроса оставл
     await route.fulfill({ json: { answer: "Есть терраса.", cabins: ["pine"] } });
   });
   await page.goto("/#assistant");
+  if (browserName === "webkit") {
+    // Для перехваченного запроса WebKit не сообщает requestfailed до ответа.
+    // Проверяем сигнал именно того запроса, который получил fetch.
+    await page.evaluate(() => {
+      const send = window.fetch.bind(window);
+      window.fetch = (input, options) => {
+        if (input === "/api/recommendations")
+          options?.signal?.addEventListener("abort", () => {
+            document.documentElement.dataset.requestAborted = "yes";
+          });
+        return send(input, options);
+      };
+    });
+  }
   const request = page.waitForRequest("**/api/recommendations");
   await page.getByRole("textbox").fill("Хочу террасу и выход к воде");
   await page.getByRole("textbox").press("Enter");
   await request;
   await expect(page.getByRole("status")).toHaveText("Ищу домик…");
   await expect(page.getByRole("button", { name: "Подобрать с ИИ" })).toBeDisabled();
-  const cancelled = page.waitForEvent("requestfailed", {
-    predicate: (r) => r.url().endsWith("/api/recommendations"),
-    timeout: 5000,
-  });
+  const cancelled = browserName === "webkit"
+    ? page.waitForFunction(() => document.documentElement.dataset.requestAborted === "yes", null, { timeout: 5000 })
+    : page.waitForEvent("requestfailed", {
+        predicate: (r) => r.url().endsWith("/api/recommendations"),
+        timeout: 5000,
+      });
   await page.getByRole("link", { name: "Назад на главную" }).click();
   await cancelled;
   release();

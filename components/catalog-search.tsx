@@ -49,15 +49,11 @@ export function CatalogSearch({
 
   return (
     <>
-   <header id="home" className="hero">
-  <div className="hero-picture" />
-  <a
-    href="#home"
-    className="logo"
-    aria-label="Hemme — на главную"
-  >
-    <img alt="Hemme" src="/hemme/logo-light.svg" />
-  </a>
+      <header id="home" className="hero">
+        <div className="hero-picture" />
+        <a href="#home" className="logo" aria-label="Hemme — на главную">
+          <img alt="Hemme" src="/hemme/logo-light.svg" />
+        </a>
         <form
           ref={form}
           className={"search-form " + styles.full}
@@ -69,6 +65,7 @@ export function CatalogSearch({
           }}
         >
           <div className="row search-tools" key={compact ? "folded" : "open"}>
+            <p className="hero-title">Домики на природе</p>
             <a className="pill assistant-entry" href="#assistant">
               <Yola />
               ИИ-помощник

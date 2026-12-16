@@ -14,15 +14,18 @@ function ease(x: number, from: number, to: number) {
 function measure(form: HTMLFormElement, bar: HTMLDivElement) {
   const base = form.getBoundingClientRect();
   const dock = bar.getBoundingClientRect();
+  // На широком экране перед обложкой есть навигация. Берём её высоту
+  // из раскладки, не включая текущую анимацию самой формы.
+  const heroTop = form.offsetParent!.getBoundingClientRect().top + window.scrollY;
   const buttons = Array.from(bar.querySelectorAll("button"));
   return Array.from(form.querySelectorAll<HTMLElement>("[data-source]"), (field, i) => {
     const icon = field.querySelector("img")!.getBoundingClientRect();
     const rect = field.getBoundingClientRect();
     const button = buttons[i];
     const x = icon.left + icon.width / 2 - dock.left - button.offsetLeft - 25;
-    const y = icon.top + icon.height / 2 - base.top + form.offsetTop - dock.top - dock.height / 2;
+    const y = icon.top + icon.height / 2 - base.top + heroTop + form.offsetTop - dock.top - dock.height / 2;
     const inset = i === 0 ? 8 : icon.left - rect.left;
-    return { button, x, y, inset, width: i === 0 ? 40 : rect.width };
+    return { button, x, y, inset, width: i === 0 ? 40 : rect.width, height: i === 0 ? 40 : rect.height };
   });
 }
 
@@ -65,7 +68,8 @@ export function useSearchMotion(blocked: boolean) {
       const second = 1 - ease(s, 126, 181);
       const third = 1 - ease(s, 140, finish);
       const gapA = mix(origins[1].y - first, 58, shrink) * second;
-      const gapB = mix(origins[2].y - origins[1].y, 58, shrink) * third;
+      const sameRow = Math.abs(origins[2].y - origins[1].y) < 1;
+      const gapB = sameRow ? 0 : mix(origins[2].y - origins[1].y, 58, shrink) * third;
       const rows = [lift, lift + gapA, lift + gapA + gapB, lift + gapA + gapB];
 
       fields.style.setProperty("--labels", String(labels));
@@ -75,11 +79,11 @@ export function useSearchMotion(blocked: boolean) {
       dock.style.setProperty("--join", String(ease(s, 128, 171)));
       dock.style.setProperty("--badge", String(ease(s, 115, 145)));
 
-      origins.forEach(({ button, x, inset, width }, i) => {
+      origins.forEach(({ button, x, inset, width, height }, i) => {
         const padding = mix(inset, 13, shrink);
         const left = x * (1 - slide) + 13 - padding;
         button.style.width = mix(width, 50, shrink) + "px";
-        button.style.height = mix(40, 50, shrink) + "px";
+        button.style.height = mix(height, 50, shrink) + "px";
         button.style.paddingLeft = padding + "px";
         button.style.transform = "translate3d(" + left + "px," + rows[i] + "px,0)";
       });

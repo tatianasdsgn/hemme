@@ -8,9 +8,13 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:3100",
     trace: "retain-on-failure",
-    channel: process.env.PLAYWRIGHT_CHANNEL,
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: process.env.PLAYWRIGHT_BROWSER === "webkit"
+    ? [{ name: "webkit", use: devices["Desktop Safari"] }]
+    : [{
+        name: "chromium",
+        use: { ...devices["Desktop Chrome"], channel: process.env.PLAYWRIGHT_CHANNEL },
+      }],
   webServer: {
     command: "npm run dev -- --hostname 127.0.0.1 --port 3100",
     url: "http://127.0.0.1:3100",

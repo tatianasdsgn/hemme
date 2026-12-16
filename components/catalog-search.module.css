@@ -127,3 +127,12 @@
   .quick { flex-direction: column; align-items: stretch; }
   .quick label { flex: none; }
 }
+@media (min-width: 700px) {
+  .bar ~ :global(.catalog) {
+    --search-offset: var(--header);
+    min-height: calc(100dvh - var(--header) - var(--space-32));
+  }
+  .bar::before {
+    box-shadow: none;
+  }
+}

@@ -104,7 +104,9 @@ test("личная и общая подборка для каждого сост
   page,
 }) => {
   const cabins = ["pine", "forest", "rock"];
-  await page.goto("/");
+  // Дожидаемся запуска приложения перед событиями storage и hashchange.
+  await page.goto("/#favorites");
+  await expect(page.locator(".empty-art")).toBeVisible();
   for (let mask = 0; mask < 8; mask++) {
     const ids = cabins.filter((_, i) => !!(mask & (1 << i)));
     await page.evaluate((ids) => {
@@ -135,7 +137,8 @@ test("пять оценок меняют рейтинг домика и откр
   page,
 }) => {
   const expected = ["3,3", "3,7", "4", "4,3", "4,7"];
-  await page.goto("/");
+  await page.goto("/#bookings");
+  await expect(page.locator(".empty-art")).toBeVisible();
   await page.evaluate(() => {
     localStorage.setItem(
       "hemme:bookings:v1",
@@ -186,7 +189,9 @@ test("сердце и возврат у всех трёх карточек дл�
   page,
 }) => {
   const ids = ["pine", "forest", "rock"];
-  await page.goto("/");
+  // Дожидаемся запуска приложения перед событиями storage и hashchange.
+  await page.goto("/#favorites");
+  await expect(page.locator(".empty-art")).toBeVisible();
   for (let mask = 0; mask < 8; mask++) {
     const saved = ids.filter((_, i) => !!(mask & (1 << i)));
     await page.evaluate((saved) => {

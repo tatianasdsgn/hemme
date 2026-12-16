@@ -61,6 +61,7 @@
   --font-sans: Onest, Arial, sans-serif;
 }
 @theme static {
+  --text-display: clamp(32px, 3.6vw, 48px);
   --shadow-search: 0 2px 14px rgb(0 0 0 / 12%);
 }
 * {
@@ -137,7 +138,6 @@ small {
 .app-shell {
   position: relative;
   isolation: isolate;
-  max-width: 480px;
   min-height: 100dvh;
   margin: 0 auto;
   background: var(--color-canvas);
@@ -358,8 +358,7 @@ small {
   background: var(--color-accent);
 }
 .tile.water,
-.tile.sup,
-.tile.rock-feature {
+.tile.sup {
   background: var(--color-warm);
 }
 nav {
@@ -673,12 +672,6 @@ textarea {
     font-size: var(--text-body);
   }
 }
-@media (min-width: 600px) {
-  .app-shell {
-    box-shadow: 0 0 0 1px var(--color-shell-edge);
-  }
-}
-
 .filter-button img {
   filter: brightness(0) invert(1);
 }
@@ -1714,10 +1707,6 @@ textarea {
 .full-gallery .dots {
   bottom: 32px;
 }
-.empty-collection ~ nav {
-  left: calc(50% - 1.5px);
-}
-
 .compact-gallery {
   height: 154px;
 }

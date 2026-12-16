@@ -1,0 +1,526 @@
+/* На телефоне остаются исходная обложка и четыре кнопки снизу. */
+nav .desktop-brand,
+nav a span,
+.hero-title,
+.status-screen nav,
+.inline-calendar {
+  display: none;
+}
+.cabin-layout, .profile-menu, .availability, .records {
+  display: contents;
+}
+.profile-menu > .muted {
+  font-size: var(--text-small);
+  line-height: var(--leading-18);
+}
+.actions, .tiles, .amenities {
+  flex-wrap: wrap;
+}
+.card-copy .row {
+  flex-wrap: wrap;
+}
+.card-copy .price {
+  white-space: nowrap;
+}
+.field input {
+  text-overflow: ellipsis;
+}
+.booking-lead > div, .booking-block p, .identity > div, .panel p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.availability .secondary {
+  margin-top: var(--space-12);
+}
+.search-row .field span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (max-width: 699px) {
+  .amenities > div {
+    max-width: 68px;
+  }
+  .app-shell:has(nav) :is(button, a, input, textarea) {
+    scroll-margin-bottom: 96px;
+  }
+  /* Под плавающими кнопками не просвечивают строки прокручиваемой формы. */
+  nav::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 100vw;
+    left: 50%;
+    transform: translateX(-50%);
+    inset-block: calc(-1 * var(--space-16)) calc(-1 * max(var(--space-24), env(safe-area-inset-bottom)));
+    background: linear-gradient(transparent, var(--nav-bg, var(--color-canvas)) var(--space-16));
+    pointer-events: none;
+  }
+  .app-shell:has(.catalog) nav {
+    --nav-bg: var(--color-list);
+  }
+  nav::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--color-surface);
+    border-radius: inherit;
+  }
+  .hero {
+    min-height: calc(var(--brand-top) + 312px);
+    padding-bottom: 56px;
+  }
+  .catalog .card-photo {
+    max-height: clamp(164px, 23svh, 260px);
+  }
+}
+@media (min-width: 700px) {
+  .app-shell {
+    --content: 1248px;
+    --gutter: max(var(--space-24), (100% - var(--content)) / 2);
+    --header: 90px;
+    --gap: var(--space-20);
+    --reading: 680px;
+    --offset: calc(var(--header) + var(--space-16));
+    padding: 0 var(--gutter) var(--space-32);
+  }
+  .app-shell:has(> nav) {
+    padding-top: var(--header);
+  }
+  .app-shell:has(.catalog), body:has(.app-shell) {
+    background: var(--color-canvas);
+  }
+  .app-shell > nav {
+    display: flex;
+    inset: 0 0 auto;
+    transform: none;
+    align-items: center;
+    height: var(--header);
+    padding: 0 var(--gutter);
+    border-radius: 0;
+    gap: var(--space-8);
+    background: var(--color-canvas);
+  }
+  nav a {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-8);
+    width: auto;
+    height: 44px;
+    padding-inline: var(--space-16);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    font-size: var(--text-small);
+    font-weight: 500;
+  }
+  nav a.selected {
+    color: var(--color-surface);
+  }
+  nav .desktop-brand {
+    display: flex;
+    padding: 0;
+    margin-right: auto;
+  }
+  nav .desktop-brand img {
+    width: 98px;
+    height: auto;
+    filter: none;
+    opacity: 1;
+  }
+  nav a span {
+    display: inline;
+  }
+  nav a:not(.desktop-brand, .selected):hover {
+    background: var(--color-surface);
+  }
+  /* В центре этой же панели при прокрутке появляются четыре кнопки поиска. */
+  .app-shell:has(.search-form[data-morph]) nav a:not(.desktop-brand) {
+    width: 44px;
+    padding: 0;
+  }
+  .app-shell:has(.search-form[data-morph]) nav a span,
+  .app-shell:has(> nav) :is(.collection-brand, .inner > img:first-child, .logo) {
+    display: none;
+  }
+  .app-shell :is(a, button, input, textarea, select, [id]) {
+    scroll-margin-top: var(--offset);
+  }
+  .hero {
+    display: grid;
+    align-items: end;
+    min-height: clamp(304px, 27vw, 392px);
+    padding: var(--space-24);
+    border-radius: var(--radius-32);
+  }
+  .hero-picture {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-position: center 51%;
+  }
+  .hero::after {
+    inset: 0;
+    height: auto;
+    background: linear-gradient(transparent, var(--color-gallery-shade) 65%, var(--color-hero-shade));
+    mix-blend-mode: normal;
+  }
+  .hero-title {
+    display: block;
+    margin-right: auto;
+    font-weight: 600;
+    font-size: var(--text-display);
+    line-height: 1.1;
+    letter-spacing: -.035em;
+    color: var(--color-surface);
+  }
+  .search-form {
+    display: grid;
+    gap: var(--space-12);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .search-form .search-tools {
+    grid-column: 1 / -1;
+    gap: var(--space-24);
+  }
+  .search-form > label {
+    grid-column: 1 / -1;
+  }
+  .search-tools > :is(a, button) {
+    flex: none;
+  }
+  .search-form .field, .search-form .find {
+    height: 52px;
+    padding-inline: var(--space-16);
+  }
+  .search-form .search-row {
+    display: contents;
+  }
+  .search-form .find {
+    margin: 0;
+    padding-inline: var(--space-32);
+  }
+  .catalog, .inner, .kit-collection {
+    background: transparent;
+    padding: var(--space-24) 0 0;
+    margin: 0 auto;
+  }
+  .catalog h1 {
+    font-size: var(--text-title);
+    line-height: var(--leading-36);
+    margin-bottom: var(--gap);
+  }
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap);
+  }
+  .card-grid > :not(.cabin-card) {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+  .card-link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .card-copy {
+    flex: 1;
+    padding: var(--space-16);
+    grid-template-rows: auto auto 1fr auto;
+    align-items: start;
+  }
+  .card-link .tiles {
+    margin-top: var(--space-8);
+  }
+  .card-link:hover h3 {
+    text-decoration: underline;
+    text-underline-offset: var(--space-4);
+  }
+  .cabin-card:focus-within {
+    outline: 2px solid var(--color-focus);
+    outline-offset: var(--space-4);
+  }
+  .inner, .notice, .empty-collection .kit-history-link,
+  .kit-collection .share-selection, .catalog > .panel {
+    width: 100%;
+    max-width: var(--reading);
+    margin-inline: auto;
+  }
+  .inner > h1 {
+    margin: 0 0 var(--space-24);
+  }
+  .inner > .back {
+    margin: 0 0 var(--space-12);
+  }
+  .state-view {
+    min-height: auto;
+    padding-top: min(14vh, 120px);
+  }
+  .empty-collection .empty-art {
+    margin-top: var(--space-24);
+  }
+  .empty-collection .kit-history-link {
+    max-width: 400px;
+  }
+  .panel, .booking-block {
+    padding: var(--space-24);
+  }
+  .panel .panel.form-panel {
+    margin: 0;
+    padding: 0;
+  }
+  .cabin-layout, .request-layout, .admin-layout, .profile-profile {
+    display: grid;
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    gap: var(--gap);
+    align-items: start;
+  }
+  .cabin-layout {
+    padding-top: var(--space-16);
+  }
+  .gallery, .request-layout > .cabin-card {
+    position: sticky;
+    top: var(--offset);
+    overflow: hidden;
+    border-radius: var(--radius-card);
+  }
+  .gallery {
+    height: clamp(360px, 64dvh, 592px);
+  }
+  .gallery-tools {
+    top: var(--space-16);
+    flex-wrap: wrap;
+  }
+  .gallery .dots {
+    display: flex;
+    bottom: var(--space-16);
+  }
+  .detail, .expanded-detail {
+    margin: 0;
+    padding: 0;
+  }
+  .handle {
+    display: none;
+  }
+  .detail .row, .conditions, .booking-bar {
+    flex-wrap: wrap;
+  }
+  .conditions button {
+    flex: 1 1 144px;
+    min-height: 52px;
+  }
+  .amenities {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-16) var(--space-8);
+  }
+  .amenities > div {
+    max-width: none;
+    min-width: 64px;
+    font-size: var(--text-caption);
+  }
+  .detail .booking-bar {
+    position: sticky;
+    bottom: 0;
+    padding: var(--space-16) 0;
+    background: var(--color-canvas);
+    border-top: 1px solid var(--color-list);
+  }
+  .booking-bar .primary {
+    max-width: none;
+  }
+  .request-layout, .admin-layout, .profile-profile {
+    max-width: 1080px;
+  }
+  .request-layout > .back {
+    grid-area: 1 / 1;
+    margin: 0;
+    background: var(--color-surface);
+    border-radius: var(--radius-pill);
+    z-index: 1;
+  }
+  .request-layout > h1 {
+    grid-area: 1 / 1 / auto / -1;
+    padding-left: 56px;
+    align-self: center;
+    margin: 0;
+  }
+  .request-layout > .cabin-card {
+    grid-area: 2 / 1 / span 2;
+  }
+  .request-layout > .form-panel {
+    grid-column: 2;
+    margin: 0;
+  }
+  .profile-menu, .availability, .records, .inline-calendar {
+    display: block;
+    min-width: 0;
+  }
+  .profile-profile > h1, .admin-layout > h1, .profile-profile > [role="alert"] {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .profile-profile > .panel, .records > :first-child {
+    margin-top: 0;
+  }
+  .profile-menu > #profile-reviews {
+    margin-top: var(--space-24);
+  }
+  .admin-layout {
+    grid-template-columns: minmax(290px, .8fr) minmax(0, 1.2fr);
+  }
+  .availability {
+    padding: var(--space-20);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+  }
+  .availability .secondary {
+    display: none;
+  }
+  .availability .month-calendar {
+    margin-bottom: 0;
+    margin-top: var(--space-24);
+  }
+  .availability .calendar-controls {
+    flex: none;
+  }
+  .actions > button {
+    flex: 1 1 auto;
+  }
+  .actions .secondary {
+    background: var(--color-canvas);
+  }
+  .booking-list {
+    max-width: 880px;
+  }
+  .booking-list .records:has(.booking-block:nth-child(2)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap);
+    align-items: start;
+  }
+  .booking-list .booking-block {
+    margin: 0;
+  }
+  .journey-overview {
+    max-width: 940px;
+  }
+  .journey-overview .stay-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+  }
+  .journey-overview .stay-card > img {
+    height: 100%;
+    min-height: 256px;
+    max-height: 408px;
+  }
+  .journey-overview .stay-card .card-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    margin: 0;
+    padding: var(--space-24);
+  }
+  .journey-overview.completed .stay-card {
+    gap: var(--space-16);
+  }
+  .chat-compose {
+    width: min(calc(100% - 48px), var(--reading));
+    bottom: 0;
+    padding-block: var(--space-16);
+    background: var(--color-canvas);
+  }
+  .assistant {
+    padding: var(--space-32) 0;
+  }
+  .assistant > :not(.card-grid) {
+    max-width: var(--reading);
+    margin-inline: auto;
+  }
+  .assistant .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 880px;
+    margin-inline: auto;
+  }
+  .assistant .card-grid:has(.cabin-card:only-child) {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: var(--reading);
+  }
+  dialog:not(.kit-dialog, .full-gallery) {
+    inset: 0;
+    margin: auto;
+    border-radius: var(--radius-card);
+  }
+  .full-gallery, .photo-screen {
+    width: 100%;
+    max-width: none;
+  }
+  .full-photo, .photo-screen:not(.zoomed) .photo-viewport img {
+    height: 100%;
+    object-fit: contain;
+  }
+  .photo-screen .photo-viewport {
+    min-height: 0;
+  }
+}
+@media (min-width: 700px) and (max-width: 839px) {
+  nav a:not(.desktop-brand) {
+    padding-inline: var(--space-12);
+  }
+  .app-shell:not(:has(.search-form[data-morph])) nav a:not(.desktop-brand) img {
+    display: none;
+  }
+}
+@media (min-width: 950px) {
+  .app-shell {
+    --gap: var(--space-24);
+    --gutter: max(var(--space-32), (100% - var(--content)) / 2);
+  }
+  .hero {
+    padding: var(--space-32);
+  }
+  .search-form {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr) auto;
+  }
+  .search-form > label {
+    grid-column: auto;
+  }
+  .search-form .field, .search-form .find {
+    height: 56px;
+  }
+  nav a {
+    font-size: var(--text-body);
+  }
+  .cabin-layout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: var(--space-32);
+  }
+  .amenities > div {
+    flex-direction: row;
+    text-align: left;
+    gap: var(--space-8);
+    font-size: var(--text-small);
+  }
+  .amenities .tile {
+    flex: none;
+  }
+  .detail {
+    padding-top: var(--space-12);
+  }
+}
+@media (min-width: 1080px) {
+  .card-grid, .assistant .card-grid:has(.cabin-card:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .assistant .card-grid:has(.cabin-card:nth-child(3)) {
+    max-width: none;
+  }
+  .catalog {
+    padding-top: var(--space-32);
+  }
+}

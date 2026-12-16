@@ -158,64 +158,66 @@ export function GuestProfile({
       {error && <p role="alert">{error}</p>}
       {view === "profile" && (
         <>
-          <p className="muted">Данные гостя</p>
-          <div className="panel identity">
-            <span>
-              {name
-                .split(" ")
-                .slice(0, 2)
-                .map((w) => w[0])
-                .join("")}
-            </span>
-            <div>
-              <h3>{name}</h3>
-              <small>Гость Hemme</small>
+          <div className="profile-menu">
+            <p className="muted">Данные гостя</p>
+            <div className="panel identity">
+              <span>
+                {name
+                  .split(" ")
+                  .slice(0, 2)
+                  .map((w) => w[0])
+                  .join("")}
+              </span>
+              <div>
+                <h3>{name}</h3>
+                <small>Гость Hemme</small>
+              </div>
             </div>
+            {ready && (
+              <>
+                <MenuLink
+                  href="#personal"
+                  title="Личная информация"
+                  detail="Контакты и предпочтения"
+                />
+                <MenuLink
+                  href="#document"
+                  title="Документ для заселения"
+                  detail={
+                    prefs.demoDocument
+                      ? "Учебный пример добавлен"
+                      : "Документ ещё не добавлен"
+                  }
+                />
+                <MenuLink
+                  href="#history/profile"
+                  title="История поездок"
+                  detail="Все поездки"
+                />
+                {history.slice(0, 2)}
+                <h3 id="profile-reviews">Мои отзывы</h3>
+                {finished.filter((r) => r.s.rating).length ? (
+                  finished
+                    .filter((r) => r.s.rating)
+                    .map(({ b, s }) => (
+                      <a
+                        className="panel"
+                        key={b.id}
+                        href={"#details/" + b.cabin}
+                      >
+                        <h3>
+                          {cabins.find((c) => c.id === b.cabin)?.name} · ★{" "}
+                          {s.rating} / 5
+                        </h3>
+                        <p>{s.review}</p>
+                      </a>
+                    ))
+                ) : (
+                  <p className="panel">Отзыв можно оставить после выезда.</p>
+                )}
+              </>
+            )}
           </div>
-          {ready && (
-            <>
-              <MenuLink
-                href="#personal"
-                title="Личная информация"
-                detail="Контакты и предпочтения"
-              />
-              <MenuLink
-                href="#document"
-                title="Документ для заселения"
-                detail={
-                  prefs.demoDocument
-                    ? "Учебный пример добавлен"
-                    : "Документ ещё не добавлен"
-                }
-              />
-              <MenuLink
-                href="#history/profile"
-                title="История поездок"
-                detail="Все поездки"
-              />
-              {history.slice(0, 2)}
-              <h3 id="profile-reviews">Мои отзывы</h3>
-              {finished.filter((r) => r.s.rating).length ? (
-                finished
-                  .filter((r) => r.s.rating)
-                  .map(({ b, s }) => (
-                    <a
-                      className="panel"
-                      key={b.id}
-                      href={"#details/" + b.cabin}
-                    >
-                      <h3>
-                        {cabins.find((c) => c.id === b.cabin)?.name} · ★{" "}
-                        {s.rating} / 5
-                      </h3>
-                      <p>{s.review}</p>
-                    </a>
-                  ))
-              ) : (
-                <p className="panel">Отзыв можно оставить после выезда.</p>
-              )}
-            </>
-          )}
           {children}
         </>
       )}

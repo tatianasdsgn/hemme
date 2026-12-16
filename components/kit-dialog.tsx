@@ -25,10 +25,16 @@ export function KitDialog({
       const shell = anchor.closest("main")!.getBoundingClientRect(),
         field = anchor.getBoundingClientRect();
       const height = window.visualViewport?.height ?? window.innerHeight;
-      const top = Math.max(8, Math.min(field.bottom + 8, height - 235));
+      const width = Math.min(448, shell.width - 32);
+      const left = Math.max(
+        shell.left + 16,
+        Math.min(field.left + (field.width - width) / 2, shell.right - width - 16),
+      );
+      const room = shell.width >= 700 ? 400 : 235;
+      const top = Math.max(8, Math.min(field.bottom + 8, height - room));
       Object.assign(dialog.style, {
-        left: shell.left + 16 + "px",
-        width: shell.width - 32 + "px",
+        left: left + "px",
+        width: width + "px",
         top: top + "px",
         maxHeight: height - top - 8 + "px",
       });
@@ -41,6 +47,9 @@ export function KitDialog({
       window.removeEventListener("resize", place);
       window.visualViewport?.removeEventListener("resize", place);
       dialog.close();
+      // В Safari клик мышью не всегда передаёт кнопке фокус до открытия окна.
+      if (anchor instanceof HTMLButtonElement && anchor.isConnected)
+        anchor.focus({ preventScroll: true });
     };
   }, [anchor]);
   return (
