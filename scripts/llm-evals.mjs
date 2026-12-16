@@ -24,7 +24,9 @@ try {
   const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
   await page.goto(origin + "/#profile", { waitUntil: "domcontentloaded" });
   console.log("Войдите тестовым гостем в открывшемся окне. На это есть 5 минут.");
-  await page.getByRole("heading", { name: "Гость Hemme" }).waitFor({ timeout: 300000 });
+  // В шапке профиля «Гость Hemme» видно ещё до входа.
+  const account = page.getByRole("button", { name: "Выйти", exact: true }).locator("..");
+  await account.getByRole("heading", { name: "Гость Hemme", exact: true }).waitFor({ timeout: 300000 });
   await page.goto(origin + "/?llm=open", { waitUntil: "domcontentloaded" });
   const panel = page.locator(".assistant");
   const submit = panel.getByRole("button", { name: "Подобрать с ИИ" });
@@ -35,15 +37,16 @@ try {
   });
   for (const item of cases) {
     const before = calls;
-    await panel.getByRole("textbox").fill(item.query);
+    await panel.getByRole("textbox", { name: "Что хотите найти?" }).fill(item.query);
     await submit.click();
-    const response = page.locator('.assistant[aria-busy="false"]').locator('[role="status"], .assistant-reply p');
+    const response = page.locator('.assistant[aria-busy="false"]').locator('.assistant-status, .assistant-reply p');
     await response.first().waitFor();
     const answer = await response.first().innerText();
     const cabins = await panel.locator(".cabin-card h3").allInnerTexts();
     console.log(JSON.stringify({ ...item, answer, cabins, requests: calls - before }));
     if (!item.query && calls !== before) throw Error("Пустой запрос ушёл на сервер.");
-    if (item.query && await panel.getByRole("status").isVisible()) {
+    if (item.query && calls === before) throw Error("Запрос не дошёл до сервера. Проверьте вход в профиль.");
+    if (item.query && await panel.locator(".assistant-status").count()) {
       throw Error("Подбор недоступен. Остановили прогон, чтобы сохранить лимит.");
     }
     if (item.query) {
