@@ -168,7 +168,10 @@ test("фильтры, гости и даты сохраняются при пе�
   await page.getByRole("button", { name: "Фильтры" }).click();
   await page.getByRole("button", { name: "Сапы", exact: true }).click();
   await page.getByRole("button", { name: "Показать варианты" }).click();
-  await page.getByRole("link", { name: "ИИ-помощник" }).click();
+  const dock = page.getByRole("group", { name: "Быстрый поиск" });
+  await dock.getByRole("button", { name: "Расположение или домик" }).click();
+  const search = page.getByRole("dialog", { name: "Поиск" });
+  await search.getByRole("link", { name: /Спросить Ёлу/ }).click();
   await page.getByRole("link", { name: "Назад на главную" }).click();
   await expect(page.locator(".cabin-card h3")).toHaveText(["На скалах"]);
   await page.getByRole("link", { name: "ИИ-помощник" }).click();

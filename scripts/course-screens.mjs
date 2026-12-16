@@ -89,6 +89,18 @@ try {
           .first()
           .waitFor();
         await capture(page, width, name + "-" + state);
+        if (name === "home" && state === "success") {
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await page.locator(".catalog").evaluate((el) => el.scrollIntoView());
+          const bar = page.getByRole("group", { name: "Быстрый поиск" });
+          await bar.waitFor();
+          await capture(page, width, "home-compact");
+          await bar.getByRole("button", { name: "Расположение или домик" }).click();
+          await page.getByRole("dialog", { name: "Поиск" }).waitFor();
+          await capture(page, width, "home-search");
+          await page.keyboard.press("Escape");
+          await page.emulateMedia({ reducedMotion: "no-preference" });
+        }
       }
     }
   }

@@ -1,0 +1,129 @@
+.full:global(.search-form) {
+  z-index: 6;
+}
+/* У подписей и области ввода остаётся прежняя раскладка. Под ними
+   движутся четыре поверхности с иконками, по одной для каждого поля. */
+.full[data-morph] { opacity: var(--labels); }
+.full[data-morph] [data-source] { background: transparent; }
+.full[data-morph] [data-source] img { visibility: hidden; }
+.full[aria-hidden="true"] { pointer-events: none; }
+
+.bar {
+  position: fixed;
+  z-index: 5;
+  top: max(var(--space-16), calc(env(safe-area-inset-top, 0px) + 8px));
+  left: 50%;
+  display: grid;
+  grid-template: 50px / repeat(4, 50px);
+  align-items: center;
+  justify-items: start;
+  gap: var(--space-12);
+  padding: var(--space-4);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.bar:not([data-morph]) { visibility: hidden; }
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-surface);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 2px 14px rgb(0 0 0 / 12%);
+  opacity: var(--join);
+  transform: scaleX(calc(.24 + .76 * var(--rail)));
+  transform-origin: left center;
+}
+.bar button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 50px;
+  height: 50px;
+  background: color-mix(in srgb, var(--color-canvas) calc(var(--join) * 100%), var(--color-surface));
+  border-radius: var(--radius-pill);
+}
+.bar[aria-hidden="false"] button { pointer-events: auto; }
+.bar button img {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.bar button:first-child {
+  background: color-mix(in srgb, var(--color-canvas) calc(var(--tone) * 100%), transparent);
+}
+.bar button:first-child img { filter: brightness(0) invert(calc(1 - .84 * var(--tone))); }
+.bar button:not(:first-child) img { opacity: calc(.35 + .65 * var(--tone)); }
+.bar button:nth-child(2) img { filter: brightness(calc(1 - .78 * var(--tone))); }
+.bar button:active, .bar button[aria-expanded="true"] {
+  background: var(--color-soft);
+}
+.badge {
+  opacity: var(--badge);
+  position: absolute;
+  right: -1px;
+  top: -1px;
+  min-width: 18px;
+  line-height: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+/* При переходе к результатам заголовок остаётся под панелью. */
+.bar ~ :global(.catalog) {
+  --search-offset: max(90px, calc(env(safe-area-inset-top, 0px) + 82px));
+  /* 108px уже заложены в .app-shell. Даже у одного домика хватит места для прокрутки. */
+  min-height: max(58vh, calc(100dvh - var(--search-offset) - 108px));
+  scroll-margin-top: var(--search-offset);
+}
+.bar ~ :global(.catalog) :is(a, button) {
+  scroll-margin-top: var(--search-offset);
+}
+.popup[open]:global(.kit-dialog) {
+  gap: var(--space-16);
+  overscroll-behavior: contain;
+}
+.quick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.quick label {
+  flex: 1;
+  background: var(--color-canvas);
+}
+.quick label:focus-within {
+  outline: 2px solid var(--color-focus);
+}
+.quick input { font-size: var(--text-body); }
+.quick label img { filter: brightness(.22); opacity: .7; }
+.quick button { padding-inline: var(--space-16); }
+.yola {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-16);
+  background: var(--color-soft);
+  line-height: var(--leading-20);
+  font-weight: 500;
+}
+.yola > img { margin-left: auto; }
+.yola small {
+  display: block;
+  margin-top: var(--space-4);
+  font-weight: 400;
+  line-height: var(--leading-16, 16px);
+}
+.popup :global(.place-choices) {
+  gap: var(--space-4);
+}
+.popup :global(.place-choices) button:first-child {
+  margin-bottom: 0;
+}
+@media (max-width: 355px) {
+  .quick { flex-direction: column; align-items: stretch; }
+  .quick label { flex: none; }
+}

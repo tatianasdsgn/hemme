@@ -22,7 +22,8 @@ import { ShareSelection } from "./share-selection";
 import { AccountPanel } from "./account-panel";
 import { useCloudBookings } from "./use-cloud-bookings";
 import { CabinCard, Icon } from "./cabin-card";
-import { CabinAssistant, Yola } from "./cabin-assistant";
+import { CabinAssistant } from "./cabin-assistant";
+import { CatalogSearch } from "./catalog-search";
 import type { AssistantResult } from "@/lib/assistant";
 import { CabinCalendar } from "./cabin-calendar";
 import {
@@ -50,7 +51,6 @@ const tabs = [
   ["profile", "profile", "Профиль"],
 ];
 type Sheet =
-  | "location"
   | "dates"
   | "guestData"
   | "adminCalendar"
@@ -108,8 +108,7 @@ export default function HemmeApp() {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<SearchFilters>({});
-  const searchAnchor = useRef<HTMLElement | null>(null);
-  const filterButton = useRef<HTMLButtonElement>(null);
+  const searchAnchor = useRef<HTMLButtonElement | null>(null);
   const [searched, setSearched] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [selection, setSelection] = useState<AssistantResult | null>(null);
@@ -234,17 +233,20 @@ export default function HemmeApp() {
       setMessage("Не удалось сохранить избранное в браузере.");
     }
   }
-  function openSheet(s: Sheet, anchor: HTMLElement | null = null) {
+  function openSheet(s: Sheet, anchor: HTMLButtonElement | null = null) {
     searchAnchor.current = anchor;
     setDraft(trip);
     setMessage("");
     setSheet(s);
   }
-  function runSearch(e?: FormEvent) {
-    e?.preventDefault();
-    setSearch(query.trim());
+  function runSearch(text = query, reveal = true) {
+    setQuery(text);
+    setSearch(text.trim());
     setSearched(true);
-    resultRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (reveal) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      resultRef.current?.scrollIntoView({ behavior: reduce ? "instant" : "smooth" });
+    }
   }
   function card(c: Cabin) {
     const origin =
@@ -545,73 +547,15 @@ export default function HemmeApp() {
     <main className="app-shell">
       {listing && (
         <>
-          <header className="hero">
-            <div className="hero-picture" />
-            <img className="logo" alt="Hemme" src="/hemme/logo-light.svg" />
-            <form className="search-form" onSubmit={runSearch}>
-              <div className="row search-tools">
-                <a className="pill assistant-entry" href="#assistant">
-                  <Yola />
-                  ИИ-помощник
-                </a>
-                <button
-                  type="button"
-                  className="filter-button"
-                  ref={filterButton}
-                  aria-haspopup="dialog"
-                  aria-expanded={sheet === "filters"}
-                  onClick={() => openSheet("filters")}
-                >
-                  <Icon name="filters" />
-                  Фильтры
-                  {Object.keys(filter).length
-                    ? " · " + Object.keys(filter).length
-                    : ""}
-                </button>
-              </div>
-              <label className="pill field">
-                <Icon name="search" />
-                <input
-                  aria-label="Расположение или домик"
-                  aria-haspopup="dialog"
-                  aria-expanded={sheet === "location"}
-                  onClick={(e) =>
-                    openSheet("location", e.currentTarget.closest("label"))
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowDown") {
-                      e.preventDefault();
-                      openSheet("location", e.currentTarget.closest("label"));
-                    }
-                  }}
-                  placeholder="Ленинградская область"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-              </label>
-              <div className="search-row">
-                <button
-                  type="button"
-                  className="pill field"
-                  onClick={(e) => openSheet("dates", e.currentTarget)}
-                >
-                  <Icon name="calendar" />
-                  <span>{datesText(trip.start, trip.end)}</span>
-                </button>
-                <button
-                  type="button"
-                  className="pill field"
-                  onClick={(e) => openSheet("guests", e.currentTarget)}
-                >
-                  <Icon name="guests" />
-                  <span className={trip.children ? "with-children" : undefined}>
-                    {guestsText(trip)}
-                  </span>
-                </button>
-              </div>
-              <button className="primary find">Найти</button>
-            </form>
-          </header>
+          <CatalogSearch
+            trip={trip}
+            query={query}
+            setQuery={setQuery}
+            onSearch={runSearch}
+            filterCount={Object.keys(filter).length}
+            sheet={sheet}
+            openSheet={openSheet}
+          />
           <section ref={resultRef} className="catalog">
             <h1>
               {searched && found.length === 1 ? "1 домик" : "Где остановиться"}
@@ -1125,7 +1069,7 @@ export default function HemmeApp() {
       {sheet === "filters" && (
         <FilterPanel
           value={filter}
-          anchor={filterButton.current}
+          anchor={searchAnchor.current}
           close={() => setSheet(null)}
           apply={(next) => {
             setFilter(next);
@@ -1134,40 +1078,6 @@ export default function HemmeApp() {
           }}
         />
       )}
-      {sheet === "location" && (
-        <KitDialog
-          title="Расположение"
-          close={() => setSheet(null)}
-          anchor={searchAnchor.current}
-        >
-          <div className="place-choices">
-            {[
-              ["Ленинградская область", "Все варианты в регионе"],
-              ["Приозерский район", "Озёра и террасы"],
-              ["Выборгский район", "Сосновый лес"],
-              ["Карельский перешеек", "Берег Вуоксы"],
-            ].map(([place, caption]) => (
-              <button
-                key={place}
-                type="button"
-                className="kit-history-link"
-                onClick={() => {
-                  setQuery(place);
-                  setSearch(place);
-                  setSearched(true);
-                  setSheet(null);
-                }}
-              >
-                <span>
-                  {place}
-                  <small>{caption}</small>
-                </span>
-                <Icon name="chevron" />
-              </button>
-            ))}
-          </div>
-        </KitDialog>
-      )}
       {sheet === "guests" && (
         <GuestPicker
           trip={trip}
@@ -1175,6 +1085,7 @@ export default function HemmeApp() {
           close={() => setSheet(null)}
           apply={(counts) => {
             setTrip((previous) => ({ ...previous, ...counts }));
+            if (searchAnchor.current?.hasAttribute("data-quick")) runSearch();
             setSheet(null);
           }}
         />
@@ -1215,6 +1126,7 @@ export default function HemmeApp() {
             }
             onClick={() => {
               setTrip(draft);
+              if (searchAnchor.current?.hasAttribute("data-quick")) runSearch();
               setSheet(null);
             }}
           >
@@ -1236,7 +1148,6 @@ export default function HemmeApp() {
         sheet !== "photos" &&
         sheet !== "filters" &&
         sheet !== "dates" &&
-        sheet !== "location" &&
         sheet !== "guests" && (
           <Dialog
             title={
