@@ -35,7 +35,7 @@ try {
     data: Buffer.from("{"),
   });
   assert.equal(invalid.status(), 400);
-  assert.equal((await invalid.json()).message, "Введите описание поездки.");
+  assert.equal((await invalid.json()).message, "Опиши поездку.");
   console.log("Invalid JSON returned 400 as expected after rollback.");
 } finally {
   await browser.close();

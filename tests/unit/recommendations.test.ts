@@ -36,7 +36,7 @@ test("неполный JSON возвращает 400 до обращения к 
     }),
   );
   expect(response.status).toBe(400);
-  expect(await response.json()).toEqual({ message: "Введите описание поездки." });
+  expect(await response.json()).toEqual({ message: "Опиши поездку." });
   expect(fetch).not.toHaveBeenCalled();
 });
 test("пустое описание останавливается до сетевого вызова", async () => {
@@ -108,6 +108,10 @@ test("DeepSeek получает только запрос и каталог че
   expect(body.messages).toHaveLength(2);
   expect(body.messages[1]).toEqual({ role: "user", content: "Хочу баню" });
   expect(body.messages[0].content).toContain("Лесная тишина");
+  expect(body.messages[0].role).toBe("system");
+  expect(body.messages[0].content).toContain("Ёла");
+  expect(body.messages[0].content).toContain("на ты");
+  expect(body.messages[0].content).toContain("Бронь подтверждает администратор");
 });
 
 test("при неполной конфигурации токен из запроса не даёт доступа к модели", async () => {

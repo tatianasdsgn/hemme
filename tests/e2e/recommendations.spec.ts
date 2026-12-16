@@ -8,9 +8,9 @@ test("состояния подбора открываются по ссылке
     return route.abort();
   });
   for (const [state, text] of [
-    ["loading", "Подбираем…"],
-    ["error", "Подбор временно недоступен."],
-    ["timeout", "Подбор занял слишком много времени."],
+    ["loading", "Ищу домик…"],
+    ["error", "Не получается подобрать домик."],
+    ["timeout", "Я не успела подобрать домик."],
   ]) {
     await page.goto("/?llm=" + state);
     const panel = page.locator(".assistant");
@@ -28,18 +28,18 @@ test("пустой ввод, повтор после ошибки и перех�
     calls++;
     expect(route.request().postDataJSON()).toEqual({ query: "Хочу баню" });
     return calls === 1
-      ? route.fulfill({ status: 504, json: { message: "Попробуйте ещё раз." } })
+      ? route.fulfill({ status: 504, json: { message: "Попробуй ещё раз." } })
       : route.fulfill({ json: { answer: "Здесь есть баня на дровах (id=forest).", cabins: ["forest"] } });
   });
   await page.goto("/?llm=open");
   const panel = page.locator(".assistant");
   const submit = panel.getByRole("button", { name: "Подобрать с ИИ" });
   await submit.click();
-  await expect(panel.getByRole("status")).toContainText("Опишите");
+  await expect(panel.getByRole("status")).toContainText("Расскажи");
   expect(calls).toBe(0);
   await panel.getByRole("textbox").fill("Хочу баню");
   await submit.click();
-  await expect(panel.getByRole("status")).toContainText("Попробуйте ещё раз");
+  await expect(panel.getByRole("status")).toContainText("Попробуй ещё раз");
   await submit.click();
   await expect(panel.getByText("Здесь есть баня на дровах.", { exact: true })).toBeVisible();
   await expect(panel).not.toContainText("id=forest");
@@ -75,6 +75,7 @@ test("плашка слева от фильтров, подсказки Ёлы �
   await expect(page.locator(".assistant-privacy")).toBeInViewport({ ratio: 1 });
   await page.getByRole("button", { name: "Хочу домик у воды" }).click();
   await expect(page.getByText("Нашла два домика")).toBeVisible();
+  await expect(page.locator(".assistant-reply p")).toContainText("Что тебе ближе");
   await expect(page.locator(".cabin-card h3")).toHaveText(["Сосновый берег", "На скалах"]);
   await expect(page.locator(".cabin-card").last()).toBeInViewport({ ratio: 1 });
   await page.getByRole("button", { name: "В избранное: На скалах" }).click();
@@ -87,6 +88,7 @@ test("плашка слева от фильтров, подсказки Ёлы �
   await page.getByRole("link", { name: "Очистить поиск" }).click();
   await expect(page.getByRole("textbox")).toHaveValue("");
   await page.getByText("Подбери домик для двоих").click();
+  await expect(page.locator(".assistant-reply p")).toContainText("Я бы выбрала");
   await expect(page.locator(".cabin-card h3")).toHaveText(["Сосновый берег"]);
   await page.getByRole("link", { name: "Назад к подсказкам" }).click();
   await page.getByRole("link", { name: "Назад на главную" }).click();
@@ -121,7 +123,7 @@ test("поиск поездки и подсказки по заселению р
   await expect(page.getByText("Хозяин · Сосновый берег")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Сообщение" })).toBeVisible();
   await page.goBack();
-  const search = page.getByRole("textbox", { name: "Что хотите найти?" });
+  const search = page.getByRole("textbox", { name: "Что хочешь найти?" });
   await expect(search).toHaveValue("Как связаться с хозяином?");
   await search.fill("Где моё избранное?");
   await search.press("Enter");
@@ -142,7 +144,7 @@ test("выход из подбора во время запроса оставл
   await page.getByRole("textbox").fill("Хочу террасу и выход к воде");
   await page.getByRole("textbox").press("Enter");
   await request;
-  await expect(page.getByRole("status")).toHaveText("Подбираем…");
+  await expect(page.getByRole("status")).toHaveText("Ищу домик…");
   await expect(page.getByRole("button", { name: "Подобрать с ИИ" })).toBeDisabled();
   const cancelled = page.waitForEvent("requestfailed", {
     predicate: (r) => r.url().endsWith("/api/recommendations"),

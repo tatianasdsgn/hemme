@@ -7,8 +7,8 @@ import { localAnswer, suggestions, type AssistantResult } from "@/lib/assistant"
 import { AccountPanel } from "./account-panel";
 import { Icon } from "./cabin-card";
 
-const timeoutMessage = "Подбор занял слишком много времени. Попробуйте ещё раз.";
-const errorMessage = "Подбор временно недоступен. Попробуйте позже.";
+const timeoutMessage = "Я не успела подобрать домик. Попробуй ещё раз.";
+const errorMessage = "Не получается подобрать домик. Попробуй чуть позже.";
 
 export function Yola() {
   return (
@@ -97,7 +97,7 @@ export function CabinAssistant({
     setNeedsLogin(false);
     setMessage("");
     if (!text) {
-      setMessage("Опишите, как вы хотите отдохнуть.");
+      setMessage("Расскажи, как хочешь отдохнуть.");
       return;
     }
     setQuery(text);
@@ -136,7 +136,7 @@ export function CabinAssistant({
     } catch (cause) {
       if (!controller.signal.aborted)
         setMessage(cause instanceof Error && cause.name === "TimeoutError"
-          ? timeoutMessage : "Не удалось связаться с Hemme. Попробуйте позже.");
+          ? timeoutMessage : "Не удалось связаться с Hemme. Проверь соединение и попробуй ещё раз.");
     } finally {
       pending.current = null;
       setBusy(false);
@@ -168,8 +168,8 @@ export function CabinAssistant({
       }}>
         <Icon name="search" />
         <input
-          type="text" enterKeyHint="search" aria-label="Что хотите найти?"
-          placeholder="Что хотите найти?" maxLength={500} value={query}
+          type="text" enterKeyHint="search" aria-label="Что хочешь найти?"
+          placeholder="Что хочешь найти?" maxLength={500} value={query}
           readOnly={loading || preview}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -189,11 +189,11 @@ export function CabinAssistant({
         )}
       </form>
       {(loading || message) && (
-        <p role="status" className="assistant-status">{loading ? "Подбираем…" : message}</p>
+        <p role="status" className="assistant-status">{loading ? "Ищу домик…" : message}</p>
       )}
       {showLogin && (
         <>
-          <p className="assistant-status">Войдите и повторите поиск. Ваш запрос останется в строке.</p>
+          <p className="assistant-status">Войди и повтори поиск. Твой запрос останется в строке.</p>
           <AccountPanel account={null} />
         </>
       )}
@@ -232,7 +232,7 @@ export function CabinAssistant({
       )}
       {!current && !preview && (
         <p className="assistant-privacy">
-          Не указывайте личные данные.{" "}
+          Не указывай личные данные.{" "}
           <a href="https://tokenharbor.ai/privacy" target="_blank" rel="noopener noreferrer">Token Harbor</a>{" "}
           может сохранить запрос и ответ для обучения ИИ.
         </p>

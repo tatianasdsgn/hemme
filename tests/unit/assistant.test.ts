@@ -21,3 +21,12 @@ test("дополнительные условия нельзя потерять 
   expect(localAnswer("Хочу домик у воды с террасой")).toBeNull();
   expect(localAnswer("Подбери домик для двоих до 8 000 ₽")).toBeNull();
 });
+
+test("Ёла советует от себя и обращается к гостю на ты во всех подсказках", () => {
+  const questions = [...suggestions.map(([, label]) => label), "Как добраться?", "Избранное", "Профиль", "История поездок"];
+  for (const question of questions) {
+    const answer = localAnswer(question)?.answer;
+    expect(answer).toMatch(/(?:я бы|тебе|ты |открой|нажми|загляни)/i);
+    expect(answer).not.toMatch(/(?:^|\s)(?:вы|ваш\S*|вам|откройте|выберите|нажмите)(?:\s|[,.!?]|$)/i);
+  }
+});

@@ -37,7 +37,7 @@ try {
   });
   for (const item of cases) {
     const before = calls;
-    await panel.getByRole("textbox", { name: "Что хотите найти?" }).fill(item.query);
+    await panel.getByRole("textbox", { name: "Что хочешь найти?" }).fill(item.query);
     await submit.click();
     const response = page.locator('.assistant[aria-busy="false"]').locator('.assistant-status, .assistant-reply p');
     await response.first().waitFor();
