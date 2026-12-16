@@ -16,6 +16,7 @@ import { CabinGallery } from "./cabin-gallery";
 import { KitDialog } from "./kit-dialog";
 import { GuestPicker } from "./guest-picker";
 import { FilterPanel } from "./filter-panel";
+import { GuestBookings } from "./guest-bookings";
 import { EmptyCollection } from "./empty-collection";
 import { matchesFilters, type SearchFilters } from "@/lib/search-filters";
 import { ShareSelection } from "./share-selection";
@@ -390,6 +391,13 @@ export default function HemmeApp() {
   if (filter.sort === "По цене" || !!filter.price)
     found.sort((a, b) => a.price - b.price);
   const unavailable = !!cabin && isBusy(cabin.id, trip.start, trip.end);
+  function editBooking(b: Booking) {
+    setTrip({ start: b.start, end: b.end, adults: b.adults, children: b.children });
+    setEditId(b.id);
+    setGuestSummary(b.guestSummary ?? null);
+    setComment(b.comment);
+    location.hash = "request/" + b.cabin;
+  }
   function renderRecord(b: Booking, admin: boolean) {
     const c = cabins.find((c) => c.id === b.cabin)!;
     const clash = isBusy(b.cabin, b.start, b.end);
@@ -423,34 +431,6 @@ export default function HemmeApp() {
           >
             {admin ? "Открыть чат с гостем" : "Открыть поездку"}
           </a>
-        )}
-        {!admin && b.status === "pending" && (
-          <div className="actions">
-            <button
-              className="secondary"
-              onClick={() => {
-                setTrip({
-                  start: b.start,
-                  end: b.end,
-                  adults: b.adults,
-                  children: b.children,
-                });
-                setEditId(b.id);
-                setGuestSummary(b.guestSummary ?? null);
-                setComment(b.comment);
-                location.hash = "request/" + c.id;
-              }}
-            >
-              Изменить
-            </button>
-            <button
-              className="secondary"
-              disabled={busy}
-              onClick={() => cancel(b)}
-            >
-              Отменить заявку
-            </button>
-          </div>
         )}
         {admin && b.status === "pending" && (
           <>
@@ -955,21 +935,12 @@ export default function HemmeApp() {
           section="overview"
         />
       )}
-      {!collectionEmpty &&
-        !singleTrip &&
-        (screen === "bookings" || screen === "admin") && (
+      {!collectionEmpty && !singleTrip && screen === "bookings" && (
+        <GuestBookings records={visibleRecords} actions={{ edit: editBooking, cancel, busy }} />
+      )}
+      {screen === "admin" && (
           <section className={"inner " + (screen === "admin" && canAdmin ? "admin-layout" : "booking-list")}>
-            {screen === "bookings" && (
-              <div className="collection-brand booking-list-brand">
-                <img
-                  src="/hemme/logo-dark.svg"
-                  width="65"
-                  height="16"
-                  alt="Hemme"
-                />
-              </div>
-            )}
-            <h1>{screen === "admin" ? "Заявки гостей" : "Бронирования"}</h1>
+            <h1>Заявки гостей</h1>
             {screen === "admin" && canAdmin && (
               <aside className="availability">
                 <label className="object-select">
