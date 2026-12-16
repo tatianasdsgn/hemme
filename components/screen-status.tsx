@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 export type ScreenState = "loading" | "empty" | "error" | "success" | "";
 export function usePreviewState() {
-  const [state, setState] = useState<ScreenState>("");
+  const [state, setState] = useState<ScreenState | null>(null);
   useEffect(() => {
     function read() {
       const value = new URL(location.href).searchParams.get("state");
@@ -24,17 +24,20 @@ export function usePreviewState() {
 export function ScreenStatus({
   state,
   form = false,
+  emptyMessage,
   title,
   back,
 }: {
   state: ScreenState;
   form?: boolean;
+  emptyMessage?: { title: string; text: string; action: string };
   title: string;
   back: string;
 }) {
   const retry = () => {
     const url = new URL(location.href);
-    url.searchParams.delete("state");
+    url.searchParams.set("state", "success");
+    if (form) url.hash += "/form";
     location.assign(url.href);
   };
   return (
@@ -49,10 +52,10 @@ export function ScreenStatus({
         </div>
       ) : state === "empty" ? (
         <div className="panel">
-          <h3>Пока нет результатов</h3>
-          <p>Попробуйте другой домик или измените параметры поиска.</p>
+          <h3>{emptyMessage?.title ?? "Пока нет результатов"}</h3>
+          <p>{emptyMessage?.text ?? "Попробуйте другой домик или измените параметры поиска."}</p>
           <a className="primary" href={back}>
-            К поиску
+            {emptyMessage?.action ?? "К поиску"}
           </a>
         </div>
       ) : state === "error" ? (
@@ -71,7 +74,8 @@ export function ScreenStatus({
         <div className="panel" role="status">
           <h3>Заявка отправлена</h3>
           <p>Статус · Ожидает подтверждения</p>
-          <a className="primary" href="./#bookings">
+          <p className="muted">Учебный пример. Бронь не создаётся.</p>
+          <a className="primary" href="#bookings">
             Мои бронирования
           </a>
         </div>

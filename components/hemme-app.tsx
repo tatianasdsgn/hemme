@@ -16,6 +16,7 @@ import { CabinGallery } from "./cabin-gallery";
 import { KitDialog } from "./kit-dialog";
 import { GuestPicker } from "./guest-picker";
 import { FilterPanel } from "./filter-panel";
+import { BookingExample, exampleBooking, exampleTrip } from "./booking-example";
 import { AdminRequests } from "./admin-requests";
 import { GuestBookings } from "./guest-bookings";
 import { EmptyCollection } from "./empty-collection";
@@ -114,7 +115,10 @@ export default function HemmeApp() {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [selection, setSelection] = useState<AssistantResult | null>(null);
   const [localRecords, setRecords] = useState<Booking[]>([]);
-  const live = useCloudBookings();
+  const preview = usePreviewState();
+  const [sample, setSample] = useState(exampleBooking);
+  // До чтения адреса не подключаем аккаунт к демонстрации.
+  const live = useCloudBookings(preview === "");
   const records = cloud ? live.records : localRecords;
   const ownedCabins = cloud
     ? cabins.filter((c) => live.account?.adminCabins.includes(c.id))
@@ -139,6 +143,7 @@ export default function HemmeApp() {
     screen === "home" || expanded ? (cabin?.id ?? "pine") : undefined,
     records,
     live.account?.id,
+    !!preview,
   );
   const collection =
     tripSection === "favorites"
@@ -178,11 +183,12 @@ export default function HemmeApp() {
                   : screen === "admin"
                     ? "profile"
                     : screen;
-  const validDates =
-    !!trip.start && trip.start >= dateKey(new Date()) && trip.end > trip.start;
+  const today = preview ? "2027-02-11" : dateKey(new Date());
+  const validDates = !!trip.start && trip.start >= today && trip.end > trip.start;
   useEffect(() => setSelection(null), [live.account?.id]);
   useEffect(() => {
-    setTrip(initialTrip());
+    if (preview === null) return;
+    setTrip(preview ? exampleTrip : initialTrip());
     function navigate(event?: HashChangeEvent) {
       const mode = new URL(location.href).searchParams.get("llm");
       const initial =
@@ -192,6 +198,10 @@ export default function HemmeApp() {
             ? "assistant/" + mode
             : "home";
       const destination = location.hash.slice(1) || initial;
+      if (preview && !["home", "details", "request", "bookings", "admin", "favorites"].includes(destination.split("/")[0])) {
+        location.replace("./#" + destination);
+        return;
+      }
       setRoute(destination);
       if (!destination.startsWith("request/")) {
         setEditId(null);
@@ -217,20 +227,24 @@ export default function HemmeApp() {
       }
     }
     navigate();
-    sync();
     window.addEventListener("hashchange", navigate);
+    if (preview) {
+      setFavorites(["pine", "forest"]);
+      return () => window.removeEventListener("hashchange", navigate);
+    }
+    sync();
     window.addEventListener("storage", sync);
     return () => {
       window.removeEventListener("hashchange", navigate);
       window.removeEventListener("storage", sync);
     };
-  }, []);
+  }, [preview]);
   function toggle(c: Cabin) {
     const next = favorites.includes(c.id)
       ? favorites.filter((id) => id !== c.id)
       : [...favorites, c.id];
     try {
-      localStorage.setItem("hemme:favorites:v1", JSON.stringify(next));
+      if (!preview) localStorage.setItem("hemme:favorites:v1", JSON.stringify(next));
       setFavorites(next);
     } catch {
       setMessage("Не удалось сохранить избранное в браузере.");
@@ -273,7 +287,7 @@ export default function HemmeApp() {
     after?: () => void,
     remote?: () => Promise<void>,
   ) {
-    if (busy) return;
+    if (busy || preview) return;
     setBusy(true);
     setMessage("");
     const save = () => {
@@ -302,6 +316,11 @@ export default function HemmeApp() {
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!cabin) return;
+    if (preview) {
+      setSample({ ...exampleBooking, ...trip, cabin: cabin.id, comment: comment.trim() });
+      location.hash = "request/" + cabin.id;
+      return;
+    }
     void updateRecords(
       (all) => {
         if (!validDates || occupied(all, cabin.id, trip.start, trip.end))
@@ -413,7 +432,6 @@ export default function HemmeApp() {
           : b.guestId === live.account?.id)),
   );
   const listing = screen === "home" && !id;
-  const preview = usePreviewState();
   const formScreen = screen === "request";
   const collectionEmpty =
     (screen === "favorites" && (!favorites.length || preview === "empty")) ||
@@ -426,10 +444,10 @@ export default function HemmeApp() {
       : null;
   const showStatus =
     (formScreen
-      ? preview === "success" || preview === "error"
-      : ["loading", "empty", "error"].includes(preview) &&
+      ? (preview === "success" && tripSection !== "form") || preview === "error"
+      : ["loading", "empty", "error"].includes(preview ?? "") &&
         !(preview === "empty" && collectionEmpty)) ||
-    (!!cloud && live.loading && ["admin", "bookings"].includes(screen));
+    (!preview && !!cloud && live.loading && ["admin", "bookings"].includes(screen));
   const title =
     (
       {
@@ -462,7 +480,7 @@ export default function HemmeApp() {
         <a
           key={path}
           className={active === path ? "selected" : ""}
-          href={(preview ? "./#" : "#") + path}
+          href={(preview && !(preview === "success" && path === "bookings") ? "./#" : "#") + path}
           aria-label={label}
           aria-current={active === path ? "page" : undefined}
           title={label}
@@ -489,6 +507,13 @@ export default function HemmeApp() {
         </section>
       </main>
     );
+  if (preview === "success" && (screen === "bookings" || screen === "admin"))
+    return (
+      <main className="app-shell">
+        {navigation}
+        <BookingExample screen={screen} initial={sample} />
+      </main>
+    );
   if (showStatus)
     return (
       <main className="app-shell status-screen">
@@ -497,7 +522,16 @@ export default function HemmeApp() {
           state={preview || "loading"}
           form={formScreen}
           title={title}
-          back="./#home"
+          back={screen === "admin" ? "./?state=success#admin" : "./#home"}
+          emptyMessage={screen === "admin" ? {
+            title: "Заявок пока нет",
+            text: "Здесь появятся запросы гостей на выбранный домик.",
+            action: "Показать пример заявки",
+          } : cabin ? {
+            title: "Домик недоступен",
+            text: "Выберите другой домик в каталоге.",
+            action: "К домикам",
+          } : undefined}
         />
       </main>
     );
@@ -619,7 +653,7 @@ export default function HemmeApp() {
               {cabinReviews.score && (
                 <small
                   aria-label={
-                    (cloud ? "Ваша оценка " : "Оценка ") + cabinReviews.score
+                    (cloud && !preview ? "Ваша оценка " : "Оценка ") + cabinReviews.score
                   }
                 >
                   ★ {cabinReviews.score}
@@ -725,7 +759,7 @@ export default function HemmeApp() {
                   setEditId(null);
                   setComment("");
                 }}
-                href={"#request/" + cabin.id + originSuffix}
+                href={"#request/" + cabin.id + (preview ? "/form" : originSuffix)}
               >
                 Забронировать
               </a>
@@ -745,9 +779,10 @@ export default function HemmeApp() {
           </a>
           <h1>Оформление брони</h1>
           <CabinCard cabin={cabin} />
-          {cloud && !live.account && <AccountPanel account={live.account} />}
+          {!preview && cloud && !live.account && <AccountPanel account={live.account} />}
           <form onSubmit={submit} className="panel form-panel">
             <h3>Ваша поездка</h3>
+            {preview && <p className="muted">Учебный пример. Заявка останется только в этой вкладке.</p>}
             <button
               type="button"
               className="kit-field"
@@ -764,7 +799,7 @@ export default function HemmeApp() {
               <small>Гости</small>
               <span>{guestsText(trip)}</span>
             </button>
-            {(!cloud || live.account) && (
+            {!preview && (!cloud || live.account) && (
               <div className="booking-guest">
                 <h3>Данные гостя</h3>
                 {guestSummary && <GuestSummaryList value={guestSummary} />}
@@ -821,10 +856,10 @@ export default function HemmeApp() {
                 busy ||
                 !validDates ||
                 unavailable ||
-                (!!cloud && (!live.account || !!live.error))
+                (!preview && !!cloud && (!live.account || !!live.error))
               }
             >
-              {editId ? "Сохранить изменения" : "Отправить заявку"}
+              {preview ? "Отправить пример заявки" : editId ? "Сохранить изменения" : "Отправить заявку"}
             </button>
           </form>
         </section>
@@ -1010,14 +1045,14 @@ export default function HemmeApp() {
             isOccupied={(a, b) =>
               !!(formScreen && cabin && isBusy(cabin.id, a, b))
             }
-            selection={{ trip: draft, change: setDraft }}
+            selection={{ trip: draft, change: setDraft, today }}
           />
           <button
             type="button"
             className="primary"
             disabled={
               !draft.start ||
-              draft.start < dateKey(new Date()) ||
+              draft.start < today ||
               draft.end <= draft.start ||
               !!(
                 formScreen &&

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cloud, fetchSnapshot, type Snapshot } from "@/lib/cloud";
 const empty: Snapshot = { account: null, records: [], dates: [] };
-export function useCloudBookings() {
+export function useCloudBookings(enabled = true) {
   const [snapshot, setSnapshot] = useState(empty);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(!!cloud);
   const version = useRef(0),
     identity = useRef("");
   const refresh = useCallback(async () => {
-    if (!cloud) return;
+    if (!enabled || !cloud) return;
     const job = ++version.current;
     try {
       const { data, error } = await cloud.auth.getSession();
@@ -33,9 +33,9 @@ export function useCloudBookings() {
     } finally {
       if (job === version.current) setLoading(false);
     }
-  }, []);
+  }, [enabled]);
   useEffect(() => {
-    if (!cloud) return;
+    if (!enabled || !cloud) return;
     let timer: ReturnType<typeof setTimeout>;
     const listener = cloud.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
@@ -55,6 +55,6 @@ export function useCloudBookings() {
       window.removeEventListener("focus", refresh);
       window.removeEventListener("hashchange", refresh);
     };
-  }, [refresh]);
+  }, [enabled, refresh]);
   return { ...snapshot, error, loading, refresh };
 }

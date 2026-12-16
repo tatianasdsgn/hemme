@@ -2,6 +2,7 @@ import { useState } from "react";
 import { dateKey, type Trip } from "@/lib/hemme";
 
 type Selection = {
+  today: string;
   trip: Trip;
   change: (next: Trip) => void;
 };
@@ -25,7 +26,7 @@ export function CabinCalendar({
   initialDate?: string;
   selection?: Selection;
 }) {
-  const today = dateKey(new Date());
+  const today = selection?.today ?? dateKey(new Date());
   const initial = selection?.trip.start || initialDate || today;
   const [month, setMonth] = useState(
     () => new Date(initial.slice(0, 7) + "-01T12:00"),

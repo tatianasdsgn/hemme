@@ -29,6 +29,7 @@ export function useCabinReviews(
   cabin: string | undefined,
   records: Booking[],
   user?: string,
+  example = false,
 ) {
   const [state, setState] = useState<{
     cabin?: string;
@@ -80,7 +81,7 @@ export function useCabinReviews(
   const current = state.cabin === cabin && state.user === user;
   const reviews = [
     ...(current ? state.rows : []),
-    ...(!cloud && cabin === "pine" ? sample : []),
+    ...((example || !cloud) && cabin === "pine" ? sample : []),
   ];
   const mean = reviews.length
     ? reviews.reduce((total, r) => total + r.stars, 0) / reviews.length
@@ -89,6 +90,7 @@ export function useCabinReviews(
     mean?.toLocaleString("ru", { maximumFractionDigits: 1 }) ?? null;
   return {
     reviews,
+    example,
     mean,
     score,
     failed: current && state.failed,
@@ -96,13 +98,14 @@ export function useCabinReviews(
 }
 export function CabinReviews({
   reviews,
+  example,
   score,
   failed,
 }: ReturnType<typeof useCabinReviews>) {
   const plural = new Intl.PluralRules("ru").select(reviews.length);
   return (
     <section className="cabin-reviews">
-      <h3>{cloud ? "Ваши отзывы" : "Отзывы гостей"}</h3>
+      <h3>{cloud && !example ? "Ваши отзывы" : "Отзывы гостей"}</h3>
       {score && (
         <p>
           <strong>{score} / 5</strong> · по {reviews.length}{" "}
