@@ -29,7 +29,7 @@
   inset: 0;
   background: var(--color-surface);
   border-radius: var(--radius-pill);
-  box-shadow: 0 2px 14px rgb(0 0 0 / 12%);
+  box-shadow: var(--shadow-search);
   opacity: var(--join);
   transform: scaleX(calc(.24 + .76 * var(--rail)));
   transform-origin: left center;
