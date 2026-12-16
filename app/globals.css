@@ -168,7 +168,7 @@ small {
 .logo {
   position: absolute;
   z-index: 1;
-  top: var(--brand-top);
+  top: max(64px, calc(env(safe-area-inset-top, 0px) + 20px));
   left: 32px;
 }
 .search-form {
