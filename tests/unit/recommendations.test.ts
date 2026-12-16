@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, expect, test, vi } from "vitest";
 import { POST } from "@/app/api/recommendations/route";
+import { checkSelection, nightlyOptions } from "@/lib/recommendation-catalog";
 
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({
@@ -14,6 +15,28 @@ const request = (query: string, signedIn = false) =>
     headers: signedIn ? { Authorization: "Bearer test-session" } : {},
     body: JSON.stringify({ query }),
   });
+
+test("явный бюджет ограничивает карточки за ночь, даты и общая сумма его не задают", () => {
+  const ids = (query: string) => nightlyOptions(query).map((cabin) => cabin.id);
+  expect(ids("До 9 000 ₽ за ночь")).toEqual(["pine", "forest"]);
+  expect(ids("Уложимся в 8 тысяч за ночь?")).toEqual(["forest"]);
+  expect(ids("Есть только 7 500 ₽ за ночь")).toEqual(["forest"]);
+  expect(ids("Бюджет до 8,4 тыс. руб. за ночь")).toEqual(["pine", "forest"]);
+  expect(ids("До 7 декабря, 9 000 ₽ за всю поездку")).toHaveLength(3);
+});
+
+test("цена и удобства проверяются по выбранным карточкам", () => {
+  const options = nightlyOptions("До 8000 рублей за ночь");
+  const budget = checkSelection("Выбирай «На скалах»", ["rock"], options);
+  expect(budget.cabins).toEqual([]);
+  expect(budget.answer).not.toContain("На скалах");
+  const all = nightlyOptions("Хочу на Вуоксу");
+  const result = checkSelection("С террасы видно воду", ["rock"], all);
+  expect(result.source).toBe("catalog");
+  expect(result.answer).not.toContain("террас");
+  expect(result.answer).toContain("прокат сапов");
+  expect(checkSelection("У озера своя терраса", ["pine"], all).answer).toBe("У озера своя терраса");
+});
 beforeEach(() => {
   vi.stubEnv("TOKENHARBOR_API_KEY", "");
   vi.stubEnv("HEMME_LLM_ENDPOINT", "https://model.invalid/chat/completions");
