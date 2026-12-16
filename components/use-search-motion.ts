@@ -94,7 +94,7 @@ export function useSearchMotion(blocked: boolean) {
       const ms = Math.min(34, Math.max(1, now - last));
       last = now;
       // На быстром свайпе не перескакиваем сразу из формы в готовое меню.
-      const step = Math.min(ms * 0.55, Math.abs(distance) * (1 - Math.exp(-ms / 32)));
+      const step = Math.min(ms * 0.40, Math.abs(distance) * (1 - Math.exp(-ms / 22)));
       if (Math.abs(distance) < 0.6 || reduced.matches) return draw(target);
       draw(current + Math.sign(distance) * step);
       frame = requestAnimationFrame(tick);
