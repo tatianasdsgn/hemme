@@ -22,7 +22,8 @@ import { ShareSelection } from "./share-selection";
 import { AccountPanel } from "./account-panel";
 import { useCloudBookings } from "./use-cloud-bookings";
 import { CabinCard, Icon } from "./cabin-card";
-import { CabinAssistant } from "./cabin-assistant";
+import { CabinAssistant, Yola } from "./cabin-assistant";
+import type { AssistantResult } from "@/lib/assistant";
 import { CabinCalendar } from "./cabin-calendar";
 import {
   cabins,
@@ -111,6 +112,7 @@ export default function HemmeApp() {
   const filterButton = useRef<HTMLButtonElement>(null);
   const [searched, setSearched] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [selection, setSelection] = useState<AssistantResult | null>(null);
   const [localRecords, setRecords] = useState<Booking[]>([]);
   const live = useCloudBookings();
   const records = cloud ? live.records : localRecords;
@@ -149,7 +151,8 @@ export default function HemmeApp() {
             .filter((item) => cabins.some((c) => c.id === item))
             .join(",")
         : null;
-  const originSuffix = collection && tripSection ? "/" + tripSection : "";
+  const fromAssistant = tripSection === "assistant";
+  const originSuffix = fromAssistant || collection ? "/" + tripSection : "";
   const active =
     screen === "trip" || screen === "owner-trip"
       ? "bookings"
@@ -177,10 +180,18 @@ export default function HemmeApp() {
                     : screen;
   const validDates =
     !!trip.start && trip.start >= dateKey(new Date()) && trip.end > trip.start;
+  useEffect(() => setSelection(null), [live.account?.id]);
   useEffect(() => {
     setTrip(initialTrip());
     function navigate() {
-      const destination = location.hash.slice(1) || "home";
+      const mode = new URL(location.href).searchParams.get("llm");
+      const initial =
+        mode === "open"
+          ? "assistant"
+          : mode && ["loading", "error", "timeout"].includes(mode)
+            ? "assistant/" + mode
+            : "home";
+      const destination = location.hash.slice(1) || initial;
       setRoute(destination);
       if (!destination.startsWith("request/")) {
         setEditId(null);
@@ -236,19 +247,17 @@ export default function HemmeApp() {
     resultRef.current?.scrollIntoView({ behavior: "smooth" });
   }
   function card(c: Cabin) {
+    const origin =
+      screen === "assistant" || screen === "favorites"
+        ? "/" + screen
+        : screen === "shared"
+          ? "/shared:" + (id ?? "")
+          : "";
     return (
       <CabinCard
         key={c.id}
         cabin={c}
-        detailHref={
-          "#home/" +
-          c.id +
-          (screen === "favorites"
-            ? "/favorites"
-            : screen === "shared"
-              ? "/shared:" + (id ?? "")
-              : "")
-        }
+        detailHref={"#home/" + c.id + origin}
         favorite={favorites.includes(c.id)}
         toggle={screen === "shared" ? undefined : () => toggle(c)}
       />
@@ -540,20 +549,26 @@ export default function HemmeApp() {
             <div className="hero-picture" />
             <img className="logo" alt="Hemme" src="/hemme/logo-light.svg" />
             <form className="search-form" onSubmit={runSearch}>
-              <button
-                type="button"
-                className="filter-button"
-                ref={filterButton}
-                aria-haspopup="dialog"
-                aria-expanded={sheet === "filters"}
-                onClick={() => openSheet("filters")}
-              >
-                <Icon name="filters" />
-                Фильтры
-                {Object.keys(filter).length
-                  ? " · " + Object.keys(filter).length
-                  : ""}
-              </button>
+              <div className="row search-tools">
+                <a className="pill assistant-entry" href="#assistant">
+                  <Yola />
+                  ИИ-помощник
+                </a>
+                <button
+                  type="button"
+                  className="filter-button"
+                  ref={filterButton}
+                  aria-haspopup="dialog"
+                  aria-expanded={sheet === "filters"}
+                  onClick={() => openSheet("filters")}
+                >
+                  <Icon name="filters" />
+                  Фильтры
+                  {Object.keys(filter).length
+                    ? " · " + Object.keys(filter).length
+                    : ""}
+                </button>
+              </div>
               <label className="pill field">
                 <Icon name="search" />
                 <input
@@ -589,7 +604,9 @@ export default function HemmeApp() {
                   onClick={(e) => openSheet("guests", e.currentTarget)}
                 >
                   <Icon name="guests" />
-                  <span>{guestsText(trip)}</span>
+                  <span className={trip.children ? "with-children" : undefined}>
+                    {guestsText(trip)}
+                  </span>
                 </button>
               </div>
               <button className="primary find">Найти</button>
@@ -617,9 +634,23 @@ export default function HemmeApp() {
                 </button>
               </div>
             )}
-            <CabinAssistant signedIn={!!live.account} />
           </section>
         </>
+      )}
+      {screen === "assistant" && (
+        <CabinAssistant
+          key={route}
+          mode={id}
+          result={id === "results" ? selection : null}
+          onResult={(next) => {
+            setSelection(next);
+            location.hash = "assistant/results";
+            window.scrollTo(0, 0);
+          }}
+          bookings={visibleRecords}
+          signedIn={!!live.account}
+          card={card}
+        />
       )}
       {(screen === "home" || expanded) && cabin && (
         <>
@@ -635,14 +666,18 @@ export default function HemmeApp() {
                 href={
                   expanded
                     ? "#home/" + cabin.id + originSuffix
-                    : (collection ?? "#home")
+                    : fromAssistant
+                      ? "#assistant/results"
+                      : (collection ?? "#home")
                 }
                 aria-label={
                   expanded
                     ? "Назад к домику"
-                    : collection
-                      ? "Назад к подборке"
-                      : "Назад к поиску"
+                    : fromAssistant
+                      ? "Назад к подбору Ёлы"
+                      : collection
+                        ? "Назад к подборке"
+                        : "Назад к поиску"
                 }
               >
                 <Icon name="back" />
@@ -1066,7 +1101,8 @@ export default function HemmeApp() {
           {message}
         </p>
       )}
-      {screen !== "shared" &&
+      {screen !== "assistant" &&
+        screen !== "shared" &&
         screen !== "hostview" &&
         !(
           (screen === "trip" || screen === "owner-trip") &&
