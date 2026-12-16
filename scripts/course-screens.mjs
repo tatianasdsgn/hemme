@@ -2,6 +2,7 @@ import { chromium } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
 const origin = process.env.HEMME_PREVIEW_URL || "http://127.0.0.1:3100";
+const output = process.env.HEMME_SCREEN_DIR || "docs/screens";
 const browser = await chromium.launch({
   channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
 });
@@ -34,39 +35,15 @@ async function capture(page, width, name) {
   });
   assert.deepEqual(problems, [], name + " " + width + " — блок выходит за границы");
   await page.screenshot({
-    path: "docs/screens/" + name + "-" + width + ".png",
+    animations: "disabled",
+    path: output + "/" + name + "-" + width + ".png",
   });
 }
 
 try {
   const page = await browser.newPage();
-  await mkdir("docs/screens", { recursive: true });
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      "hemme:favorites:v1",
-      JSON.stringify(["pine", "forest"]),
-    );
-    const start = new Date();
-    start.setDate(start.getDate() + 1);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 2);
-    const date = (d) => d.toISOString().slice(0, 10);
-    localStorage.setItem(
-      "hemme:bookings:v1",
-      JSON.stringify([
-        {
-          id: "course-demo",
-          cabin: "pine",
-          start: date(start),
-          end: date(end),
-          adults: 2,
-          children: 0,
-          comment: "Заезд после обеда",
-          status: "pending",
-        },
-      ]),
-    );
-  });
+  await mkdir(output, { recursive: true });
+  page.setDefaultTimeout(12000);
   const screens = [
     ["home", "home", ".catalog"],
     ["cabin", "home/pine", ".detail"],
@@ -84,21 +61,15 @@ try {
             : ["success", "loading", "empty", "error"]
           : name === "request" ? ["form", "success"] : ["success"];
       for (const state of states) {
-        const showParam =
-          state === "success" ? name === "request" : state !== "form";
-        await page.goto(
-          origin + "/" + (showParam ? "?state=" + state : "") + "#" + hash,
-        );
-        await page
-          .locator(
-            showParam
-              ? name === "bookings" && state === "empty"
-                ? ".empty-art"
-                : ".state-view"
-              : selector,
-          )
-          .first()
-          .waitFor();
+        const param = state === "form" ? "success" : state;
+        const route = state === "form" ? hash + "/form" : hash;
+        await page.goto(origin + "/?state=" + param + "#" + route);
+        const target = state === "loading" ? ".state-view .skeleton"
+          : state === "error" ? ".state-view [role=alert]"
+          : state === "empty" ? (name === "bookings" ? ".empty-art" : ".state-view .panel a")
+          : name === "request" && state === "success" ? ".state-view [role=status] h3"
+          : selector;
+        await page.locator(target).first().waitFor();
         if (name === "home" && state === "success")
           await page.locator('.favorite[aria-pressed="true"]').first().waitFor();
         await capture(page, width, name + "-" + state);
@@ -117,6 +88,16 @@ try {
       }
     }
   }
+  if (!process.argv.includes("--kt2-only")) await captureExtraScreens(page);
+  console.log("Снимки записаны. Ширина блоков и загрузка изображений проверены.");
+} finally {
+  await browser.close();
+}
+
+async function captureExtraScreens(page) {
+  await page.addInitScript(() => {
+    localStorage.setItem("hemme:favorites:v1", JSON.stringify(["pine", "forest"]));
+  });
   await page.setViewportSize({ width: 393, height: 852 });
   for (const section of ["favorites", "bookings"]) {
     await page.goto(origin + "/?state=empty#" + section);
@@ -132,7 +113,7 @@ try {
     .locator(".filter-groups")
     .evaluate((el) => (el.scrollTop = el.scrollHeight));
   await capture(page, 393, "filters-scroll");
-  await mkdir("docs/screens/journey", { recursive: true });
+  await mkdir(output + "/journey", { recursive: true });
   // Each stage is a synthetic approved trip. It stays inside this isolated browser.
   const stages = ["before", "arrival", "stay", "checkout", "finished"];
   await page.goto(origin + "/");
@@ -223,9 +204,4 @@ try {
       await capture(page, width, "journey/" + name);
     }
   }
-  console.log(
-    "Снимки записаны, горизонтальный скролл и отсутствующие изображения не обнаружены.",
-  );
-} finally {
-  await browser.close();
 }
