@@ -49,9 +49,15 @@ export function CatalogSearch({
 
   return (
     <>
-      <header className="hero">
-        <div className="hero-picture" />
-        <img className="logo" alt="Hemme" src="/hemme/logo-light.svg" />
+   <header id="home" className="hero">
+  <div className="hero-picture" />
+  <a
+    href="#home"
+    className="logo"
+    aria-label="Hemme — на главную"
+  >
+    <img alt="Hemme" src="/hemme/logo-light.svg" />
+  </a>
         <form
           ref={form}
           className={"search-form " + styles.full}
