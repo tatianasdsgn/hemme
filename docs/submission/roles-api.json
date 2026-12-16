@@ -1,0 +1,152 @@
+[
+  {
+    "user": "Б",
+    "method": "POST",
+    "path": "/rest/v1/rpc/hemme_save_request",
+    "body": {
+      "p_cabin": "pine",
+      "p_in": "2027-03-21",
+      "p_out": "2027-03-23",
+      "p_adults": 2,
+      "p_children": 0,
+      "p_comment": "Тест",
+      "p_booking": null,
+      "p_guest_summary": null
+    },
+    "status": 200,
+    "response": "BOOKING_B"
+  },
+  {
+    "user": "Б",
+    "method": "GET",
+    "path": "/rest/v1/bookings?id=eq.BOOKING_B&select=id,status,adults",
+    "status": 200,
+    "response": [
+      {
+        "id": "BOOKING_B",
+        "status": "pending",
+        "adults": 2
+      }
+    ]
+  },
+  {
+    "user": "без входа",
+    "method": "GET",
+    "path": "/rest/v1/bookings?select=id&limit=1",
+    "status": 401,
+    "response": {
+      "code": "42501",
+      "message": "permission denied for table bookings"
+    }
+  },
+  {
+    "user": "А",
+    "method": "GET",
+    "path": "/rest/v1/bookings?id=eq.BOOKING_B&select=id,status,adults",
+    "status": 200,
+    "response": []
+  },
+  {
+    "user": "А",
+    "method": "POST",
+    "path": "/rest/v1/rpc/hemme_save_request",
+    "body": {
+      "p_cabin": "pine",
+      "p_in": "2027-03-21",
+      "p_out": "2027-03-23",
+      "p_adults": 3,
+      "p_children": 0,
+      "p_comment": "Тест",
+      "p_booking": "BOOKING_B",
+      "p_guest_summary": null
+    },
+    "status": 400,
+    "response": {
+      "code": "P0001",
+      "message": "REQUEST_UNAVAILABLE"
+    }
+  },
+  {
+    "user": "А",
+    "method": "PATCH",
+    "path": "/rest/v1/bookings?id=eq.BOOKING_B",
+    "body": {
+      "adults": 3
+    },
+    "status": 403,
+    "response": {
+      "code": "42501",
+      "message": "permission denied for table bookings"
+    }
+  },
+  {
+    "user": "А",
+    "method": "PATCH",
+    "path": "/rest/v1/profiles?id=eq.USER_A",
+    "body": {
+      "role": "admin"
+    },
+    "status": 403,
+    "response": {
+      "code": "42501",
+      "message": "permission denied for table profiles"
+    }
+  },
+  {
+    "user": "А",
+    "method": "POST",
+    "path": "/rest/v1/rpc/hemme_save_request",
+    "body": {
+      "p_cabin": "pine",
+      "p_in": "2027-03-21",
+      "p_out": "2027-03-23",
+      "p_adults": 0,
+      "p_children": 0,
+      "p_comment": "Тест",
+      "p_booking": null,
+      "p_guest_summary": null
+    },
+    "status": 400,
+    "response": {
+      "code": "P0001",
+      "message": "INVALID_TRIP"
+    }
+  },
+  {
+    "user": "А",
+    "method": "POST",
+    "path": "/rest/v1/rpc/hemme_decide",
+    "body": {
+      "p_booking": "BOOKING_B",
+      "p_status": "approved"
+    },
+    "status": 400,
+    "response": {
+      "code": "P0001",
+      "message": "REQUEST_UNAVAILABLE"
+    }
+  },
+  {
+    "user": "Б",
+    "method": "GET",
+    "path": "/rest/v1/bookings?id=eq.BOOKING_B&select=id,status,adults",
+    "status": 200,
+    "response": [
+      {
+        "id": "BOOKING_B",
+        "status": "pending",
+        "adults": 2
+      }
+    ]
+  },
+  {
+    "user": "Б",
+    "method": "POST",
+    "path": "/rest/v1/rpc/hemme_cancel",
+    "body": {
+      "p_booking": "BOOKING_B"
+    },
+    "status": 204,
+    "response": null
+  }
+]

@@ -8,7 +8,31 @@
 | Принять решение | Нет | Нет | Свой объект |
 | Назначить себе роль | Нет | Нет | Нет |
 
-## Что проверено
+## 16 декабря 2026 · Проверка через API с двумя гостями
+
+На чистой копии [5f7402d](https://github.com/tatianasdsgn/hemme/commit/5f7402d471ee92b9f55e50865b29e3f744483418) развернули отдельную локальную базу PostgreSQL 17.12, Supabase Auth 2.199.0 и PostgREST 16.8. В неё применили четыре миграции из репозитория и seed.sql. У гостя А и гостя Б были разные сессии, выданные Auth при входе с паролем. HTTP-запросы отправляли напрямую, без интерфейса Hemme. Облачную базу эти проверки не затрагивали.
+
+Гость Б создал заявку на двоих. Для гостя А чтение этой строки вернуло пустой массив. Попытки изменить её через функцию сохранения и напрямую через таблицу завершились ошибками. У владельца после повторного чтения осталось два взрослых и статус `pending`. Затем владелец отменил тестовую заявку.
+
+В [протоколе всех 11 запросов](submission/roles-api.json) сохранены методы, пути, тела запросов, статусы и значимые поля ответов. Заголовки с данными входа исключены. Идентификатор заявки гостя Б заменён на `BOOKING_B`, профиль гостя А обозначен `USER_A`. Для повторной проверки используйте новые тестовые данные и будущие даты в отдельной базе.
+
+| Сессия | Запрос | Ответ |
+| --- | --- | --- |
+| Б | `POST /rest/v1/rpc/hemme_save_request` | 200 · `"BOOKING_B"` |
+| Б | `GET /rest/v1/bookings?id=eq.BOOKING_B&select=id,status,adults` | 200 · `[{"id":"BOOKING_B","status":"pending","adults":2}]` |
+| без входа | `GET /rest/v1/bookings?select=id&limit=1` | 401 · `42501 · permission denied for table bookings` |
+| А | `GET /rest/v1/bookings?id=eq.BOOKING_B&select=id,status,adults` | 200 · `[]` |
+| А | `POST /rest/v1/rpc/hemme_save_request` | 400 · `P0001 · REQUEST_UNAVAILABLE` |
+| А | `PATCH /rest/v1/bookings?id=eq.BOOKING_B` | 403 · `42501 · permission denied for table bookings` |
+| А | `PATCH /rest/v1/profiles?id=eq.USER_A` | 403 · `42501 · permission denied for table profiles` |
+| А | `POST /rest/v1/rpc/hemme_save_request` | 400 · `P0001 · INVALID_TRIP` |
+| А | `POST /rest/v1/rpc/hemme_decide` | 400 · `P0001 · REQUEST_UNAVAILABLE` |
+| Б | `GET /rest/v1/bookings?id=eq.BOOKING_B&select=id,status,adults` | 200 · `[{"id":"BOOKING_B","status":"pending","adults":2}]` |
+| Б | `POST /rest/v1/rpc/hemme_cancel` | 204 · `без тела` |
+
+Для проверки числа гостей в восьмом запросе передали в `hemme_save_request` корректный период и `p_adults = 0`. Сервер вернул `INVALID_TRIP`. Для запроса на смену собственной роли передали поле `role` со значением `admin`. База вернула ошибку прав доступа.
+
+## Локальные проверки функций через SQL
 
 16 декабря 2026 года я повторила проверку на чистой локальной базе. Применила все четыре миграции из репозитория и seed.sql. В [протоколе](submission/local-roles.txt) есть SQL, параметры и фактические ответы. В тесте используются две гостевые учётные записи, администратор и анонимный сеанс. Идентификаторы вымышленные.
 
