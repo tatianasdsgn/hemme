@@ -21,6 +21,8 @@ test("явный бюджет ограничивает карточки за н�
   expect(ids("До 9 000 ₽ за ночь")).toEqual(["pine", "forest"]);
   expect(ids("Уложимся в 8 тысяч за ночь?")).toEqual(["forest"]);
   expect(ids("Есть только 7 500 ₽ за ночь")).toEqual(["forest"]);
+  expect(ids("Хочется прямо у воды до 7500 ₽ за ночь")).toEqual([]);
+  expect(ids("Либо прямо у воды, либо в лесу до 7500 ₽ за ночь")).toEqual(["forest"]);
   expect(ids("Бюджет до 8,4 тыс. руб. за ночь")).toEqual(["pine", "forest"]);
   expect(ids("До 7 декабря, 9 000 ₽ за всю поездку")).toHaveLength(3);
 });
@@ -36,6 +38,7 @@ test("цена и удобства проверяются по выбранны�
   expect(result.answer).not.toContain("террас");
   expect(result.answer).toContain("прокат сапов");
   expect(checkSelection("У озера своя терраса", ["pine"], all).answer).toBe("У озера своя терраса");
+  expect(checkSelection("Откройте домик", ["pine"], all).answer).toContain("Присмотрись");
 });
 beforeEach(() => {
   vi.stubEnv("TOKENHARBOR_API_KEY", "");
