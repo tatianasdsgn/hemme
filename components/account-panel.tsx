@@ -8,26 +8,36 @@ export function AccountPanel({
   account: Account | null;
   onLogin?: () => void;
 }) {
+  const [register, setRegister] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   if (!cloud) return null;
-  async function login(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     if (!cloud || busy) return;
     setBusy(true);
     setMessage("");
     try {
-      const { error } = await cloud.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
+      const credentials = { email: email.trim(), password };
+      const { data, error } = register
+        ? await cloud.auth.signUp(credentials)
+        : await cloud.auth.signInWithPassword(credentials);
       if (error) throw error;
       setPassword("");
-      onLogin?.();
+      if (register && !data.session) {
+        setRegister(false);
+        setMessage(
+          "Если для адреса требуется подтверждение, проверьте почту. После подтверждения войдите в Hemme.",
+        );
+      } else onLogin?.();
     } catch {
-      setMessage("Не удалось войти. Проверьте адрес, пароль и соединение.");
+      setMessage(
+        register
+          ? "Не удалось создать аккаунт. Проверьте почту, пароль и соединение."
+          : "Не удалось войти. Проверьте адрес, пароль и соединение.",
+      );
     } finally {
       setBusy(false);
     }
@@ -50,13 +60,13 @@ export function AccountPanel({
       </div>
     );
   return (
-    <form className="panel form-panel" onSubmit={login}>
-      <h3>Вход в Hemme</h3>
+    <form className="panel form-panel" onSubmit={submit}>
+      <h3>{register ? "Регистрация гостя" : "Вход в Hemme"}</h3>
       <label>
         Электронная почта
         <input
           type="email"
-          autoComplete="username"
+          autoComplete="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -66,7 +76,7 @@ export function AccountPanel({
         Пароль
         <input
           type="password"
-          autoComplete="current-password"
+          autoComplete={register ? "new-password" : "current-password"}
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -74,7 +84,19 @@ export function AccountPanel({
       </label>
       {message && <p role="alert">{message}</p>}
       <button className="primary" disabled={busy}>
-        {busy ? "Входим…" : "Войти"}
+        {busy ? "Подождите…" : register ? "Зарегистрироваться" : "Войти"}
+      </button>
+      <button
+        type="button"
+        className="text-button"
+        disabled={busy}
+        onClick={() => {
+          setRegister(!register);
+          setMessage("");
+          setPassword("");
+        }}
+      >
+        {register ? "Уже есть аккаунт" : "Создать аккаунт гостя"}
       </button>
     </form>
   );
