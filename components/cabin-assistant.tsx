@@ -111,14 +111,11 @@ export function CabinAssistant({
     pending.current = controller;
     setBusy(true);
     try {
-      const session = cloud ? (await cloud.auth.getSession()).data.session : null;
-      if (controller.signal.aborted) return;
-      if (cloud && !session) {
+      if (cloud && !signedIn) {
         setNeedsLogin(true);
         return;
       }
       const headers = new Headers({ "Content-Type": "application/json" });
-      if (session) headers.set("Authorization", "Bearer " + session.access_token);
       const response = await fetch("/api/recommendations", {
         method: "POST",
         headers,

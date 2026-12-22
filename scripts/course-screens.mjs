@@ -129,13 +129,13 @@ async function captureExtraScreens(page) {
       comment: "",
       status: "approved",
     }));
-    localStorage.setItem("hemme:bookings:v1", JSON.stringify(bookings));
+    sessionStorage.setItem("hemme:bookings:v1", JSON.stringify(bookings));
     for (const stage of stages)
-      localStorage.setItem(
+      sessionStorage.setItem(
         "hemme:stay:v1:" + stage,
         JSON.stringify({ stage, departure_note: "", rating: null, review: "" }),
       );
-    localStorage.setItem(
+    sessionStorage.setItem(
       "hemme:stay:v1:stay:chat",
       JSON.stringify([
         {
@@ -146,7 +146,7 @@ async function captureExtraScreens(page) {
         },
       ]),
     );
-    localStorage.setItem(
+    sessionStorage.setItem(
       "hemme:guest:v1",
       JSON.stringify({
         first: "Александра",

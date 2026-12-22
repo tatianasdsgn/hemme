@@ -2,8 +2,10 @@ import { beforeEach, afterEach, expect, test, vi } from "vitest";
 import { POST } from "@/app/api/recommendations/route";
 import { checkSelection, nightlyOptions } from "@/lib/recommendation-catalog";
 
+const sharedLimit = vi.hoisted(() => vi.fn());
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({
+    rpc: sharedLimit,
     auth: {
       getUser: async (token: string) => ({ data: { user: { id: token } }, error: null }),
     },
@@ -12,7 +14,8 @@ vi.mock("@supabase/supabase-js", () => ({
 const request = (query: string, signedIn = false) =>
   new Request("http://localhost/api/recommendations", {
     method: "POST",
-    headers: signedIn ? { Authorization: "Bearer test-session" } : {},
+    headers: { origin: "http://localhost", "Content-Type": "application/json",
+      ...(signedIn ? { cookie: "hemme-dev=test-session" } : {}) },
     body: JSON.stringify({ query }),
   });
 
@@ -41,6 +44,7 @@ test("цена и удобства проверяются по выбранны�
   expect(checkSelection("Откройте домик", ["pine"], all).answer).toContain("Присмотрись");
 });
 beforeEach(() => {
+  sharedLimit.mockReset().mockResolvedValue({ data: true, error: null });
   vi.stubEnv("TOKENHARBOR_API_KEY", "");
   vi.stubEnv("HEMME_LLM_ENDPOINT", "https://model.invalid/chat/completions");
   vi.stubEnv("HEMME_LLM_MODEL", "test-model");
@@ -57,7 +61,7 @@ test("неполный JSON возвращает 400 до обращения к 
   const response = await POST(
     new Request("http://localhost/api/recommendations", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { origin: "http://localhost", "Content-Type": "application/json" },
       body: "{",
     }),
   );
@@ -176,7 +180,7 @@ test("седьмой запрос за минуту не уходит к мод�
     );
     const ask = (guest: string) => {
       const r = request("Баня в лесу");
-      r.headers.set("Authorization", "Bearer " + guest);
+      r.headers.set("cookie", "hemme-dev=" + guest);
       return POST(r);
     };
     for (let i = 0; i < 6; i++)
@@ -189,4 +193,17 @@ test("седьмой запрос за минуту не уходит к мод�
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("отказ общего счётчика и ошибка базы не расходуют квоту модели", async () => {
+  sharedLimit.mockResolvedValueOnce({ data: false, error: null })
+    .mockResolvedValueOnce({ data: null, error: { message: "private" } });
+  for (const status of [429,503]) {
+    const r = request("Терраса");
+    r.headers.set("cookie", "hemme-dev=quota-guest");
+    const result=await POST(r);
+    expect(result.status).toBe(status);
+    expect(await result.text()).not.toContain("private");
+  }
+  expect(fetch).not.toHaveBeenCalled();
 });

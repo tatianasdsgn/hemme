@@ -185,7 +185,13 @@ export default function HemmeApp() {
                     : screen;
   const today = preview ? "2027-02-11" : dateKey(new Date());
   const validDates = !!trip.start && trip.start >= today && trip.end > trip.start;
-  useEffect(() => setSelection(null), [live.account?.id]);
+  useEffect(() => {
+    setSelection(null);
+    setSheet(null);
+    setGuestSummary(null);
+    setComment("");
+    setEditId(null);
+  }, [live.account?.id]);
   useEffect(() => {
     if (preview === null) return;
     setTrip(preview ? exampleTrip : initialTrip());
@@ -292,7 +298,7 @@ export default function HemmeApp() {
     setMessage("");
     const save = () => {
       const next = edit(readBookings());
-      localStorage.setItem(bookingKey, JSON.stringify(next));
+      sessionStorage.setItem(bookingKey, JSON.stringify(next));
       setRecords(next);
     };
     try {
@@ -576,7 +582,7 @@ export default function HemmeApp() {
       )}
       {screen === "assistant" && (
         <CabinAssistant
-          key={route}
+          key={route + (live.account?.id ?? "")}
           mode={id}
           result={id === "results" ? selection : null}
           onResult={(next) => {
@@ -906,7 +912,7 @@ export default function HemmeApp() {
       )}
       {!collectionEmpty && singleTrip && (
         <TripJourney
-          key={singleTrip.id}
+          key={(live.account?.id ?? "demo") + singleTrip.id}
           booking={singleTrip}
           user={live.account?.id ?? "demo-guest"}
           section="overview"
@@ -965,21 +971,21 @@ export default function HemmeApp() {
       ].includes(screen) && (
         <GuestProfile
           key={live.account?.id ?? "demo"}
-          view={screen}
+          view={cloud && !live.account ? "profile" : screen}
           scrollToReviews={screen === "profile" && id === "reviews"}
           historyFromProfile={id === "profile"}
           records={records}
           user={live.account?.id ?? (cloud ? "" : "demo-guest")}
         >
-          <div className="panel">
+          <div className={cloud && !live.account ? undefined : "panel"}>
             {cloud ? (
               <AccountPanel account={live.account} />
             ) : (
               <>
                 <h3>Демонстрационный режим</h3>
                 <p>
-                  Заявки и избранное сохраняются в этом браузере. Здесь можно
-                  проверить сценарий администратора.
+                  Заявки и профиль сохраняются до закрытия вкладки. Избранное остаётся в браузере.
+                  Используйте вымышленные данные.
                 </p>
               </>
             )}

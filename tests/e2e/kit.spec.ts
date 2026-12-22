@@ -140,7 +140,7 @@ test("пять оценок меняют рейтинг домика и откр
   await page.goto("/#bookings");
   await expect(page.locator(".empty-art")).toBeVisible();
   await page.evaluate(() => {
-    localStorage.setItem(
+    sessionStorage.setItem(
       "hemme:bookings:v1",
       JSON.stringify([
         {
@@ -159,7 +159,7 @@ test("пять оценок меняют рейтинг домика и откр
   });
   for (const [i, score] of expected.entries()) {
     await page.evaluate(() => {
-      localStorage.setItem(
+      sessionStorage.setItem(
         "hemme:stay:v1:rated",
         JSON.stringify({
           stage: "finished",

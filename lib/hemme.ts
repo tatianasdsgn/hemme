@@ -118,7 +118,7 @@ export function occupied(
 }
 export const bookingKey = "hemme:bookings:v1";
 export function readBookings(): Booking[] {
-  const data: unknown = JSON.parse(localStorage.getItem(bookingKey) ?? "[]");
+  const data: unknown = JSON.parse(sessionStorage.getItem(bookingKey) ?? "[]");
   if (
     !Array.isArray(data) ||
     data.some(

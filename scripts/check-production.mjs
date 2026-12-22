@@ -13,30 +13,36 @@ try {
     page.waitForResponse((response) => {
       const endpoint = new URL(response.url());
       return (
-        endpoint.pathname === "/rest/v1/rpc/hemme_calendar" &&
+        endpoint.pathname === "/api/data" && response.request().postDataJSON()?.action === "snapshot" &&
         response.request().method() === "POST"
       );
     }),
   ]);
   assert.equal(home?.status(), 200);
   assert.equal(calendar.status(), 200);
-  assert.ok(Array.isArray(await calendar.json()));
+  const publicData = await calendar.json();
+  assert.ok(Array.isArray(publicData.dates));
+  assert.equal(publicData.account, null);
+  assert.deepEqual(publicData.records, []);
+  assert.match(home.headers()["content-security-policy"], /frame-ancestors 'none'/);
+  assert.equal(home.headers()["x-content-type-options"], "nosniff");
+  assert.equal(home.headers()["x-frame-options"], "DENY");
   await page.getByRole("heading", { name: "Где остановиться" }).waitFor();
   console.log("Public catalog and Supabase calendar returned 200.");
 
   await page.getByRole("link", { name: "Профиль", exact: true }).click();
   await page.getByRole("heading", { name: "Вход в Hemme" }).waitFor();
-  await page.getByRole("button", { name: "Войти", exact: true }).waitFor();
+  await page.getByRole("button", { name: /^(Войти|Получить код)$/ }).waitFor();
   console.log("Sign-in form visible without an existing browser session.");
 
   const invalid = await page.request.post(url + "api/recommendations", {
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Origin: new URL(url).origin },
     // A string would be JSON-quoted by Playwright. Send one raw byte.
     data: Buffer.from("{"),
   });
   assert.equal(invalid.status(), 400);
   assert.equal((await invalid.json()).message, "Опиши поездку.");
-  console.log("Invalid JSON returned 400 as expected after rollback.");
+  console.log("Invalid JSON returned 400 as expected.");
 } finally {
   await browser.close();
 }

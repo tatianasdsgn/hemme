@@ -1,4 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
+import { database, sessionToken } from "@/lib/server/session";
+import { readForm, boundedJson, json, InvalidInput } from "@/lib/server/http";
 import { cabins, features, type Cabin } from "@/lib/hemme";
 import { checkSelection, nightlyOptions } from "@/lib/recommendation-catalog";
 import { createRecommendationLimit } from "@/lib/recommendation-limit";
@@ -43,18 +44,25 @@ function providerConfig() {
 }
 
 function error(message: string, status: number) {
-  return Response.json({ message }, { status });
+  return json({ message }, status);
 }
 
 export async function POST(request: Request) {
   let query: unknown;
   try {
-    query = (await request.json())?.query;
-  } catch {
+    const form = await readForm(request);
+    if (Object.keys(form).length !== 1) return error("Опиши поездку.", 400);
+    query = form.query;
+  } catch (cause) {
+    if (cause instanceof InvalidInput && cause.status !== 400)
+      return error("Проверь формат и размер запроса.", cause.status);
     return error("Опиши поездку.", 400);
   }
   if (typeof query !== "string" || !query.trim() || query.trim().length > 500)
     return error("Опиши поездку в пределах 500 символов.", 400);
+  const plain = query.normalize("NFKC").replace(/[\u200b-\u200d\ufeff]/g, "");
+  if (/@|(?:\d[ \t().+-]*){10}|(?:паспорт|номер карты|код из смс|пароль|bearer\s|https?:\/\/)/iu.test(plain))
+    return error("Убери контакты, ссылки и личные данные. Оставь пожелания к домику.", 400);
   const provider = providerConfig();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -63,20 +71,19 @@ export async function POST(request: Request) {
       "ИИ-подбор ещё не подключён. Домики можно выбрать в каталоге.",
       503,
     );
-  const token = request.headers
-    .get("Authorization")
-    ?.match(/^Bearer (\S+)$/i)?.[1];
+  const token = sessionToken(request);
   if (!token)
     return error("Войди в профиль, чтобы я могла подобрать домик.", 401);
   try {
-    const auth = createClient(url, publicKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+    const auth = database(token);
     const { data, error: authError } = await auth.auth.getUser(token);
     if (authError || !data.user)
       return error("Войди в профиль ещё раз.", 401);
     if (!allowRecommendation(data.user.id))
       return error("Можно сделать шесть подборов в минуту. Попробуй чуть позже.", 429);
+    const quota = await auth.rpc("hemme_take_recommendation");
+    if (quota.error || typeof quota.data !== "boolean") return error("Подбор временно недоступен. Попробуй позже.", 503);
+    if (!quota.data) return error("Можно сделать шесть подборов в минуту. Попробуй чуть позже.", 429);
     const options = nightlyOptions(query);
     const catalog = options.length
       ? options.map(describe).join("\n")
@@ -110,7 +117,7 @@ export async function POST(request: Request) {
       return error("Я не успела подобрать домик. Попробуй ещё раз.", 504);
     if (!response.ok)
       return error("Не получается подобрать домик. Попробуй чуть позже.", 502);
-    const raw = (await response.json()).choices?.[0]?.message?.content;
+    const raw = (await boundedJson(response, 65536)).choices?.[0]?.message?.content;
     if (typeof raw !== "string") throw Error();
     const result = JSON.parse(
       raw
@@ -122,11 +129,11 @@ export async function POST(request: Request) {
       typeof result?.answer !== "string" ||
       !result.answer.trim() ||
       result.answer.length > 900 ||
-      !Array.isArray(result.cabins) ||
+      !Array.isArray(result.cabins) || result.cabins.length > cabins.length ||
       result.cabins.some((id: unknown) => !cabins.some((c) => c.id === id))
     )
       throw Error();
-    return Response.json(checkSelection(result.answer.trim(), result.cabins, options));
+    return json(checkSelection(result.answer.trim(), result.cabins, options));
   } catch (cause) {
     if (cause instanceof Error && cause.name === "TimeoutError")
       return error("Я не успела подобрать домик. Попробуй ещё раз.", 504);

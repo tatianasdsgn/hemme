@@ -104,7 +104,7 @@ test("поиск поездки и подсказки по заселению р
   page.on("request", (r) => {
     if (r.url().endsWith("/api/recommendations")) requests++;
   });
-  await page.addInitScript(() => localStorage.setItem("hemme:bookings:v1", JSON.stringify([
+  await page.addInitScript(() => sessionStorage.setItem("hemme:bookings:v1", JSON.stringify([
     { id: "ok", cabin: "pine", status: "approved", start: "2027-06-11", end: "2027-06-12", adults: 2, children: 0, comment: "" },
     { id: "wait", cabin: "forest", status: "pending", start: "2027-07-01", end: "2027-07-02", adults: 2, children: 0, comment: "" },
   ])));

@@ -3,6 +3,7 @@ import "./globals.css";
 import "./responsive.css";
 
 export const metadata: Metadata = {
+  icons: { icon: "/hemme/logo-dark.svg" },
   title: "Hemme — домики на природе",
   description: "Выберите домик и отправьте заявку на бронирование.",
 };

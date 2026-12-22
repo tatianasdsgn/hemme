@@ -45,6 +45,7 @@ export function GuestProfile({
   useEffect(() => {
     let live = true;
     if (cloud && !user) return;
+    setReady(false);
     getPrefs()
       .then((p) => {
         if (live) {
@@ -84,6 +85,11 @@ export function GuestProfile({
   }, [scrollToReviews, ready, finished]);
   async function save(p: GuestPreferences, destination = "profile") {
     if (busy || !ready) return;
+    if (p.phone && (!/^\+?[0-9 ()-]+$/.test(p.phone) || !/^\d{7,15}$/.test(p.phone.replace(/\D/g,"")))) {
+      setError("Укажите телефон с кодом страны или оставьте поле пустым.");
+      return;
+    }
+    setError("");
     setBusy(true);
     try {
       await putPrefs(p, user);
@@ -130,7 +136,9 @@ export function GuestProfile({
       <label className="kit-field" key={key}>
         <small>{label}</small>
         <input
-          maxLength={120}
+          disabled={!ready || busy}
+          maxLength={key === "phone" ? 32 : 120}
+          pattern={key === "email" ? "[^@ ]+@[^@ ]+[.][^@ ]+" : undefined}
           value={prefs[key]}
           onChange={(e) => setPrefs({ ...prefs, [key]: e.target.value })}
           type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
@@ -158,7 +166,7 @@ export function GuestProfile({
       {error && <p role="alert">{error}</p>}
       {view === "profile" && (
         <>
-          <div className="profile-menu">
+          {(!cloud || user) && <div className="profile-menu">
             <p className="muted">Данные гостя</p>
             <div className="panel identity">
               <span>
@@ -217,7 +225,7 @@ export function GuestProfile({
                 )}
               </>
             )}
-          </div>
+          </div>}
           {children}
         </>
       )}
@@ -239,6 +247,7 @@ export function GuestProfile({
           }}
         >
           <div className="panel profile-fields">
+            <p className="muted">Для тестирования используйте вымышленные данные. Контакты в профиле не меняют способ входа.</p>
             {fieldsBlock(fields.slice(0, 4))}
           </div>
           <div className="panel profile-fields">
@@ -253,6 +262,10 @@ export function GuestProfile({
           <button className="primary wide-action" disabled={busy || !ready}>
             Сохранить
           </button>
+          <button type="button" className="secondary wide-action" disabled={busy || !ready}
+            onClick={() => {
+              if (window.confirm("Очистить профиль и учебный документ? Отправленные заявки сохранятся.")) void save(blankPrefs);
+            }}>Очистить профиль</button>
         </form>
       )}
       {view === "hostview" && (

@@ -1,5 +1,5 @@
 // Один экземпляр серверной функции помнит только время последних запросов.
-// Общий предел для всех экземпляров задаёт провайдер.
+// Общий предел между экземплярами проверяется отдельно в PostgreSQL.
 export function createRecommendationLimit() {
   const calls = new Map<string, number[]>();
   const windowMs = 60_000;

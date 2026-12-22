@@ -6,7 +6,7 @@ test("календарь блокирует занятые ночи и разр�
   await page.setViewportSize({ width: 375, height: 852 });
   await page.clock.setFixedTime(new Date("2027-02-01T12:00:00Z"));
   await page.addInitScript(() => {
-    localStorage.setItem(
+    sessionStorage.setItem(
       "hemme:bookings:v1",
       JSON.stringify([
         {

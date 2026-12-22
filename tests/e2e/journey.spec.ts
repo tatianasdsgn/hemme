@@ -5,7 +5,7 @@ test("путь гостя от подтверждения до опублико�
 }) => {
   await page.goto("/");
   await page.evaluate(() => {
-    localStorage.setItem(
+    sessionStorage.setItem(
       "hemme:bookings:v1",
       JSON.stringify([
         {
