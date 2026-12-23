@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { dateKey, type Trip } from "@/lib/hemme";
 
 type Selection = {
@@ -21,12 +21,18 @@ export function CabinCalendar({
   isOccupied,
   initialDate,
   selection,
+  overview,
 }: {
   isOccupied: (start: string, end: string) => boolean;
   initialDate?: string;
   selection?: Selection;
+  overview?: {
+    today: string;
+    renderNight: (date: Date, current: string, next: string, occupied: boolean, label: string) => ReactNode;
+    legend: ReactNode;
+  };
 }) {
-  const today = selection?.today ?? dateKey(new Date());
+  const today = selection?.today ?? overview?.today ?? dateKey(new Date());
   const initial = selection?.trip.start || initialDate || today;
   const [month, setMonth] = useState(
     () => new Date(initial.slice(0, 7) + "-01T12:00"),
@@ -44,6 +50,11 @@ export function CabinCalendar({
       <div className="row">
         <h3 aria-live="polite">{monthLabel.format(month)}</h3>
         <div className="calendar-controls">
+          {overview && dateKey(month).slice(0, 7) !== today.slice(0, 7) && (
+            <button type="button" onClick={() => setMonth(new Date(today.slice(0, 7) + "-01T12:00"))}>
+              Сегодня
+            </button>
+          )}
           <button
             type="button"
             aria-label="Предыдущий месяц"
@@ -77,6 +88,7 @@ export function CabinCalendar({
           const blocked = isOccupied(current, next);
           const text = dayLabel.format(date);
           const label = text + (blocked ? ", ночь занята" : ", ночь свободна");
+          if (overview) return overview.renderNight(date, current, next, blocked, label);
           const selected =
             selection?.trip.start === current ||
             selection?.trip.end === current;
@@ -128,9 +140,9 @@ export function CabinCalendar({
           );
         })}
       </div>
-      <small className="calendar-legend">
-        Штриховкой отмечены занятые ночи.
-      </small>
+      {overview ? overview.legend : (
+        <small className="calendar-legend">Штриховкой отмечены занятые ночи.</small>
+      )}
       {selection && (
         <div className="calendar-selection">
           <p aria-live="polite">

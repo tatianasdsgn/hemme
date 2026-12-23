@@ -1,0 +1,75 @@
+import { test, expect } from "@playwright/test";
+
+const url = "/?state=success#admin/single";
+for (const width of [375, 768, 1440]) {
+  test("Один домик, две видимые заявки и отдельный список · " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 852 });
+    await page.goto(url);
+    const queue = page.getByRole("region", { name: "Заявки", exact: true });
+    const calendar = page.getByRole("region", { name: "Календарь доступности" });
+    await expect(queue.getByText("Нужен ответ")).toHaveCount(2);
+    await expect(queue).not.toContainText("Ольга");
+    await expect(page.getByRole("combobox")).toHaveCount(0);
+    await expect(calendar).toBeInViewport();
+    const open = queue.getByRole("button", { name: "Показать все (3)" });
+    await open.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Нужен ответ")).toHaveCount(3);
+    await dialog.getByText("Ольга").click();
+    await expect(dialog).toContainText("Можно приехать после 18:00?");
+    await dialog.getByText("К списку").click();
+    await expect(dialog.getByText("Нужен ответ")).toHaveCount(3);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("navigation").getByLabel("Профиль")).toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "Следующий месяц" }).click();
+    await expect(calendar).toContainText("март");
+    await calendar.getByRole("button", { name: "Сегодня" }).click();
+    await expect(calendar.getByRole("button", { name: /^11 февраля/ })).toHaveAttribute("aria-current", "date");
+    await expect(page.getByRole("button", { name: /^12 февраля/ })).toHaveAccessibleName(/свободна, есть заявка/);
+    await expect(page.getByRole("region", { name: "Ближайшие дела" })).toContainText("Выезд · Мария");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+test("Решение из календаря меняет очередь, ночи, дела и пример гостя", async ({ page }) => {
+  const calls: string[] = [];
+  page.on("request", req => { if (req.url().includes("/api/")) calls.push(req.url()); });
+  await page.goto(url);
+  const dialog = page.getByRole("dialog");
+  const day = (n: number) => page.getByRole("button", { name: new RegExp("^" + n + " февраля") });
+  await day(13).click();
+  await expect(dialog.getByText("Нужен ответ")).toHaveCount(2);
+  await dialog.getByText("Ирина").click();
+  await dialog.getByRole("button", { name: /Подтвердить за 16\s800/ }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Подтверждена");
+  await dialog.getByText("Как видит гость").click();
+  await expect(page.getByRole("status")).toHaveText("Подтверждена");
+  await page.getByText("Как видит администратор").click();
+  await expect(page.getByText(/Показать все/)).toHaveCount(0);
+  await expect(page.getByText("Заезд · Ирина")).toBeVisible();
+  await expect(day(12)).toHaveAccessibleName(/ночь занята/);
+  await expect(day(13)).toHaveAccessibleName(/ночь занята, есть заявка/);
+  await expect(day(14)).toHaveAccessibleName(/ночь свободна/);
+  await page.getByRole("button", { name: /Ольга Даты заняты/ }).click();
+  await expect(dialog.getByRole("button", { name: /Подтвердить/ })).toBeDisabled();
+  await dialog.getByText("Отклонить").click();
+  await expect(dialog.getByRole("status")).toHaveText("Отклонена");
+  await dialog.getByText("Закрыть").click();
+  const queue = page.getByRole("region", { name: "Заявки", exact: true });
+  await expect(queue.getByText("Нужен ответ")).toHaveCount(1);
+  await queue.getByText("Антон").click();
+  await dialog.getByText("Отклонить").click();
+  await dialog.getByText("Закрыть").click();
+  await expect(queue).toHaveCount(0);
+  await day(14).click();
+  await expect(dialog).toContainText("Ночь свободна");
+  await dialog.getByText("Закрыть").click();
+  await page.getByRole("button", { name: "Брони", exact: true }).click();
+  await expect(dialog.getByText("Отклонена")).toHaveCount(2);
+  await page.reload();
+  await expect(queue.getByText("Показать все (3)")).toBeVisible();
+  expect(calls).toEqual([]);
+  expect(await page.evaluate(() => sessionStorage.getItem("hemme:bookings:v1"))).toBeNull();
+});

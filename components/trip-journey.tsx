@@ -135,11 +135,13 @@ export function TripJourney({
   section,
   user,
   admin = false,
+  returnToCalendar = false,
 }: {
   booking: Booking;
   section: string;
   user: string;
   admin?: boolean;
+  returnToCalendar?: boolean;
 }) {
   const [stay, setStay] = useState<Stay>(newStay),
     [lines, setLines] = useState<ChatLine[]>([]),
@@ -317,7 +319,7 @@ export function TripJourney({
       <img src="/hemme/logo-dark.svg" alt="Hemme" />
       {view === "chat" ? (
         <div className="chat-contact">
-          <Back href={back} />
+          <Back href={returnToCalendar ? "#admin" : back} />
           <span>{contact[0]}</span>
           <div>
             <h3>{contact}</h3>

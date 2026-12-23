@@ -74,6 +74,9 @@ export function initialTrip(): Trip {
   return { start: dateKey(start), end: dateKey(end), adults: 2, children: 1 };
 }
 export const priceText = (n: number) => n.toLocaleString("ru-RU") + " ₽";
+export function tripPrice(cabin: Cabin, trip: Pick<Trip, "start" | "end">) {
+  return cabin.price * (Date.parse(trip.end) - Date.parse(trip.start)) / 86400000;
+}
 export function datesText(start: string, end: string) {
   if (!start || !end || start >= end) return "Выбрать даты";
   const fmt = new Intl.DateTimeFormat("ru-RU", {

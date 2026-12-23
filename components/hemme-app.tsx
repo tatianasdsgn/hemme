@@ -16,7 +16,7 @@ import { CabinGallery } from "./cabin-gallery";
 import { KitDialog } from "./kit-dialog";
 import { GuestPicker } from "./guest-picker";
 import { FilterPanel } from "./filter-panel";
-import { BookingExample, exampleBooking, exampleTrip } from "./booking-example";
+import { BookingExample, OwnerExample, exampleBooking, exampleTrip } from "./booking-example";
 import { AdminRequests } from "./admin-requests";
 import { GuestBookings } from "./guest-bookings";
 import { EmptyCollection } from "./empty-collection";
@@ -36,6 +36,7 @@ import {
   datesText,
   guestsText,
   priceText,
+  tripPrice,
   initialTrip,
   occupied,
   readBookings,
@@ -165,7 +166,7 @@ export default function HemmeApp() {
         ? "favorites"
         : (screen === "home" || expanded || screen === "request") && collection
           ? "favorites"
-          : screen === "profile"
+          : screen === "profile" || screen === "admin"
             ? "profile"
             : screen === "history" && id !== "profile"
               ? "bookings"
@@ -178,11 +179,9 @@ export default function HemmeApp() {
                     "history",
                   ].includes(screen)
                 ? "profile"
-                : screen === "request" || id
+                : screen === "request" || (id && screen !== "bookings")
                   ? "home"
-                  : screen === "admin"
-                    ? "profile"
-                    : screen;
+                  : screen;
   const today = preview ? "2027-02-11" : dateKey(new Date());
   const validDates = !!trip.start && trip.start >= today && trip.end > trip.start;
   useEffect(() => {
@@ -517,7 +516,9 @@ export default function HemmeApp() {
     return (
       <main className="app-shell">
         {navigation}
-        <BookingExample screen={screen} initial={sample} />
+        {id === "single" ? (
+          <OwnerExample screen={screen} guest={tripSection} today={today} />
+        ) : <BookingExample screen={screen} initial={sample} />}
       </main>
     );
   if (showStatus)
@@ -842,11 +843,7 @@ export default function HemmeApp() {
               <p>
                 Итого{" "}
                 <strong>
-                  {priceText(
-                    (cabin.price *
-                      (Date.parse(trip.end) - Date.parse(trip.start))) /
-                      86400000,
-                  )}
+                  {priceText(tripPrice(cabin, trip))}
                 </strong>
               </p>
             )}
@@ -923,7 +920,10 @@ export default function HemmeApp() {
       )}
       {screen === "admin" && (canAdmin ? (
         <AdminRequests
+          key={live.account?.id}
           cabins={ownedCabins}
+          today={today}
+          error={message}
           cabin={adminCabin}
           selectCabin={setAdminCabin}
           records={visibleRecords}
@@ -949,6 +949,7 @@ export default function HemmeApp() {
             booking={activeBooking}
             section={tripSection || "overview"}
             admin={screen === "owner-trip"}
+            returnToCalendar={screen === "owner-trip" && ownedCabins.length === 1}
             user={
               live.account?.id ??
               (screen === "owner-trip" ? "demo-admin" : "demo-guest")

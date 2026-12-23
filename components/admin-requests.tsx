@@ -1,5 +1,6 @@
 import type { Booking, Cabin } from "@/lib/hemme";
 import { BookingCard } from "./booking-card";
+import { OwnerCalendar } from "./owner-calendar";
 import { CabinCalendar } from "./cabin-calendar";
 
 type Props = {
@@ -13,12 +14,28 @@ type Props = {
   busy: boolean;
   decide: (id: string, status: "approved" | "declined") => void;
   exampleMonth?: string;
+  today: string;
+  error?: string;
 };
 
 export function AdminRequests({
   cabins, cabin, selectCabin, records, isOccupied, openCalendar, calendarOpen,
-  busy, decide, exampleMonth,
+  busy, decide, exampleMonth, today, error,
 }: Props) {
+  if (cabins.length === 1 && cabins[0].id === cabin) {
+    return (
+      <OwnerCalendar
+        key={cabin}
+        cabin={cabins[0]}
+        records={records}
+        today={today}
+        isOccupied={isOccupied}
+        busy={busy}
+        decide={decide}
+        error={error}
+      />
+    );
+  }
   return (
     <section className="inner admin-layout">
       <h1>Заявки гостей</h1>
