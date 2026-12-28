@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { useEffect, useState, type ReactNode } from "react";
 import { cabins, type Cabin } from "@/lib/hemme";
 import { zoneNames, type PrivacyMap } from "@/lib/privacy";
@@ -153,7 +154,7 @@ function Choice({ photo, label, subtitle, checked, toggle, disabled }: {
   photo: string; label: string; subtitle: string; checked: boolean; toggle: () => void; disabled?: boolean;
 }) {
   return <label className={styles.choice}>
-    <img src={"/hemme/" + photo + ".png"} alt="" width="52" height="52"/>
+    <Image src={"/hemme/" + photo + ".png"} alt="" width={52} height={52}/>
     <span>{label}<small>{subtitle}</small></span>
     <input type="checkbox" aria-label={label} checked={checked} onChange={toggle} disabled={disabled}/>
   </label>;
@@ -163,7 +164,7 @@ function cover(list: Selection) {
 }
 function Tile({ photo, name, count }: { photo: string; name: string; count: number }) {
   return <>
-    <img src={"/hemme/" + photo + ".png"} alt=""/>
+    <Image src={"/hemme/" + photo + ".png"} alt="" fill sizes="(max-width: 699px) 45vw, (max-width: 1279px) 46vw, 612px"/>
     <span>{name}<small>{cabinCount(count)}</small></span>
   </>;
 }
