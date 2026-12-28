@@ -23,26 +23,17 @@
   pointer-events: none;
 }
 .bar:not([data-morph]) { visibility: hidden; }
-.bar::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--color-surface);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-search);
-  opacity: var(--join);
-  transform: scaleX(calc(.24 + .76 * var(--rail)));
-  transform-origin: left center;
-}
 .bar button {
   position: relative;
   display: flex;
   align-items: center;
   width: 50px;
   height: 50px;
-  background: color-mix(in srgb, var(--color-canvas) calc(var(--join) * 100%), var(--color-surface));
+  background: var(--color-surface);
+  box-shadow: 0 2px 14px rgb(0 0 0 / calc(.12 * var(--join)));
   border-radius: var(--radius-pill);
 }
+.bar[data-settled][aria-hidden="false"],
 .bar[data-settled][aria-hidden="false"] button { pointer-events: auto; }
 .bar button img {
   width: 24px;
@@ -50,7 +41,7 @@
   flex: none;
 }
 .bar button:first-child {
-  background: color-mix(in srgb, var(--color-canvas) calc(var(--tone) * 100%), transparent);
+  background: color-mix(in srgb, var(--color-surface) calc(var(--tone) * 100%), transparent);
 }
 .bar button:first-child img { filter: brightness(0) invert(calc(1 - .84 * var(--tone))); }
 .bar button:not(:first-child) img { opacity: calc(.35 + .65 * var(--tone)); }
@@ -131,8 +122,5 @@
   .bar ~ :global(.catalog) {
     --search-offset: var(--header);
     min-height: calc(100dvh - var(--header) - var(--space-32));
-  }
-  .bar::before {
-    box-shadow: none;
   }
 }

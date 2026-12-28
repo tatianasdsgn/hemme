@@ -3,6 +3,18 @@ import { test, expect, type Page } from "@playwright/test";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const link = (page: Page, name: string) => page.getByRole("link", { name, exact: true });
 
+test("Пока нет сведений о зоне, фильтр объясняет пустой результат", async ({ page }) => {
+  await page.goto("/#home");
+  await button(page, "Фильтры").click();
+  await button(page, "Терраса").click();
+  await expect(page.getByText(/Владельцы пока не указали эти условия/)).toBeVisible();
+  await expect(button(page, "Нет вариантов")).toBeDisabled();
+  await button(page, "Терраса").click();
+  await expect(page.getByText(/Владельцы пока не указали эти условия/)).toHaveCount(0);
+  await button(page, "Показать варианты").click();
+  await expect(page.locator(".cabin-card")).toHaveCount(3);
+});
+
 for (const width of [320, 393, 1280]) {
   test("владелец и гость · черновик, сохранение, отбор и деморежим · " + width, async ({ page }) => {
     const requests: string[] = [];

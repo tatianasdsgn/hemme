@@ -8,7 +8,7 @@ import {
   type MouseEventHandler,
   type ReactNode,
 } from "react";
-import Image from "next/image";
+import { CabinPhoto } from "./cabin-photo";
 import { cloud, writeBooking } from "@/lib/cloud";
 import { ScreenStatus, usePreviewState } from "./screen-status";
 import { BookingGuest, GuestSummaryList } from "./booking-guest";
@@ -719,13 +719,11 @@ export default function HemmeApp() {
       {(screen === "home" || expanded) && cabin && (
         <div className="cabin-layout">
           <section className={"gallery" + (expanded ? " compact-gallery" : "")} {...swipe}>
-            <Image
+            <CabinPhoto
               className="gallery-photo"
-              width={760}
-              height={760}
               sizes="(max-width: 699px) 100vw, (max-width: 1280px) 54vw, 680px"
               loading="eager"
-              src={"/hemme/" + cabin.gallery[photo] + ".png"}
+              name={cabin.gallery[photo]}
               alt={cabin.name + ", фото " + (photo + 1)}
             />
             <div className="gallery-tools">
@@ -1134,6 +1132,7 @@ export default function HemmeApp() {
       {sheet === "filters" && (
         <FilterPanel
           value={filter}
+          privacy={privacy.unavailable ? null : privacy.values}
           count={draft => results(draft, true, query.trim()).length}
           anchor={searchAnchor.current}
           close={() => setSheet(null)}

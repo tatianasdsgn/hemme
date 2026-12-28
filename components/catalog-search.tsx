@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { CabinPhoto } from "./cabin-photo";
 import { useLayoutEffect, useState } from "react";
 import { useSearchMotion } from "./use-search-motion";
 import { datesText, guestsText, type Trip } from "@/lib/hemme";
@@ -58,7 +58,7 @@ export function CatalogSearch({
     <>
       <header id="home" className="hero">
         <div className="hero-picture">
-          <Image src="/hemme/cover.png" alt="" fill sizes="(max-width: 1248px) 100vw, 1248px"
+          <CabinPhoto name="cover" alt="" fill sizes="(max-width: 1248px) 100vw, 1248px"
             loading="eager" fetchPriority="high" />
         </div>
         <a href="#home" className="logo" aria-label="Hemme — на главную">

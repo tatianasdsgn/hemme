@@ -12,6 +12,90 @@ async function scroll(page: Page, y: number) {
   await page.evaluate(top => window.scrollTo(0, top), y);
 }
 
+test("В пустых бронированиях действие и история помещаются над меню", async ({ page }) => {
+  await page.goto("/?state=empty#bookings");
+  const action = page.locator(".empty-action .primary");
+  const history = page.locator(".kit-history-link");
+  for (const [width, height] of [[320,568], [360,600], [393,852], [568,320], [667,375]]) {
+    await page.setViewportSize({ width, height });
+    await reachable(action);
+    await reachable(history);
+    const item = (await history.boundingBox())!;
+    expect(item.y + item.height).toBeLessThan((await page.locator("nav").boundingBox())!.y);
+  }
+});
+
+test("Меню и быстрый поиск без общей подложки защищают от случайных нажатий", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 740 });
+  await page.goto("/?state=success#home");
+  await expect(page.locator(".find")).toBeVisible();
+  await scroll(page, 400);
+  const search = page.getByRole("group", { name: "Быстрый поиск" });
+  await expect(search).toHaveAttribute("data-settled", /.*/);
+  for (const bar of [page.locator("nav"), search]) {
+    await expect(bar).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const buttons = bar.locator(":is(button, a):visible");
+    await expect(buttons).toHaveCount(4);
+    for (const button of await buttons.all()) await reachable(button);
+    expect(await bar.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      return hit === el && getComputedStyle(el, "::before").content === "none";
+    })).toBe(true);
+  }
+});
+
+test("Название удобства видно с мышью, клавиатурой и на телефоне", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto("/?state=success#request/pine/form");
+  const icon = page.locator(".amenity-labels .water");
+  const water = page.locator(".amenity-name").filter({ hasText: "У воды" });
+  await expect(water).toHaveCSS("opacity", "0");
+  await icon.hover();
+  await expect(water).toHaveCSS("opacity", "1");
+  await page.mouse.move(0, 0);
+  await page.keyboard.press("Tab");
+  await page.locator(".request-layout .card-link").focus();
+  await expect(water).toHaveCSS("opacity", "1");
+  await page.setViewportSize({ width: 360, height: 600 });
+  await page.locator(".request-layout .card-link").blur();
+  await expect(water).toHaveCSS("position", "static");
+  await expect(water).toHaveCSS("opacity", "1");
+});
+
+test("Следующее фото показывает свою миниатюру без сдвига кнопки", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/hemme/photos/pine-2-*.jpg", async route => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/?state=success#home/pine");
+  const photo = page.locator(".gallery-photo");
+  const action = page.locator(".booking-bar .primary");
+  await expect(photo).toBeVisible();
+  const preview = () => photo.evaluate(el => getComputedStyle(el).backgroundImage);
+  const first = await preview();
+  const initial = await action.boundingBox();
+  try {
+    await page.getByRole("button", { name: "Фото 2" }).click();
+    await expect(photo).toHaveAttribute("alt", /фото 2/);
+    expect(await preview()).toContain("data:image/jpeg");
+    expect(await preview()).not.toEqual(first);
+    expect(await photo.evaluate(el => (el as HTMLImageElement).complete)).toBe(false);
+    await expect(photo).toHaveCSS("animation-name", "none");
+    await reachable(action);
+    expect(await action.boundingBox()).toEqual(initial);
+  } finally {
+    release();
+  }
+  await photo.evaluate(el => (el as HTMLImageElement).decode());
+  expect(await photo.evaluate(el => (el as HTMLImageElement).currentSrc)).toMatch(/pine-2-\d+\.jpg$/);
+  expect(await action.boundingBox()).toEqual(initial);
+});
+
 test("Цена и действие остаются над меню на всём пути к заявке", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/#home/pine");

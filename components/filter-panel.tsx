@@ -1,4 +1,5 @@
 import { cabinCount } from "@/lib/selections";
+import type { PrivacyMap } from "@/lib/privacy";
 import { PrivacyFilters } from "./cabin-privacy";
 import { Fragment, useState } from "react";
 import { KitDialog } from "./kit-dialog";
@@ -6,12 +7,14 @@ import { filterGroups, type SearchFilters } from "@/lib/search-filters";
 
 export function FilterPanel({
   value,
+  privacy,
   count,
   anchor,
   close,
   apply,
 }: {
   value: SearchFilters;
+  privacy: PrivacyMap | null;
   count: (filters: SearchFilters) => number;
   anchor: HTMLButtonElement | null;
   close: () => void;
@@ -59,7 +62,7 @@ export function FilterPanel({
                 })}
               </div>
             </div>
-            {group.id === "type" && <PrivacyFilters selected={draft.privacy ?? []} change={privacy => {
+            {group.id === "type" && <PrivacyFilters values={privacy} selected={draft.privacy ?? []} change={privacy => {
               const next = { ...draft };
               if (privacy.length) next.privacy = privacy;
               else delete next.privacy;

@@ -79,7 +79,6 @@ export function useSearchMotion(blocked: boolean) {
       fields.style.setProperty("--labels", String(labels));
       fields.style.transform = labels ? "translateY(" + (window.scrollY - first + lift) + "px)" : "";
       dock.style.setProperty("--tone", String(ease(s, start, 102)));
-      dock.style.setProperty("--rail", String(ease(s, 132, finish)));
       dock.style.setProperty("--join", String(ease(s, 128, 171)));
       dock.style.setProperty("--badge", String(ease(s, 115, 145)));
 

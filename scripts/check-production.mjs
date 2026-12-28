@@ -35,6 +35,25 @@ try {
   await page.getByRole("button", { name: /^(Войти|Получить код)$/ }).waitFor();
   console.log("Sign-in form visible without an existing browser session.");
 
+  await page.goto(url + "#bookings");
+  const login = page.locator(".empty-action button");
+  await login.waitFor();
+  for (const [width, height] of [[320,568], [360,600], [393,852], [667,375]]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(await login.evaluate(el => {
+      const b = el.getBoundingClientRect();
+      const menu = document.querySelector("nav").getBoundingClientRect();
+      return b.top >= 0 && b.bottom < menu.top &&
+        el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+    }), "Sign-in button must be above the menu at " + width);
+    await login.click();
+    const dialog = page.getByRole("dialog", { name: "Вход в Hemme" });
+    await dialog.waitFor();
+    await dialog.getByRole("button", { name: "Закрыть" }).click();
+    await dialog.waitFor({ state: "hidden" });
+  }
+  console.log("Booking sign-in reachable on four small viewports.");
+
   const invalid = await page.request.post(url + "api/recommendations", {
     headers: { "Content-Type": "application/json", Origin: new URL(url).origin },
     // A string would be JSON-quoted by Playwright. Send one raw byte.

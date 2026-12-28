@@ -1,6 +1,6 @@
 import { ZoneIcon } from "./cabin-privacy";
 import { privacySummary, type Privacy } from "@/lib/privacy";
-import Image from "next/image";
+import { CabinPhoto } from "./cabin-photo";
 import { Cabin, features, priceText } from "@/lib/hemme";
 export function Icon({ name }: { name: string }) {
   return <img alt="" aria-hidden="true" src={"/hemme/" + name + ".svg"} />;
@@ -33,11 +33,11 @@ export function CabinCard({
         aria-label={"Открыть домик «" + cabin.name + "»"}
       >
         <div className="card-photo">
-          <Image
+          <CabinPhoto
             fill
             sizes="(max-width: 699px) calc(100vw - 32px), (max-width: 1079px) 48vw, 440px"
             loading={showAmenities ? "eager" : "lazy"}
-            src={"/hemme/" + cabin.id + ".png"}
+            name={cabin.id}
             alt={cabin.name}
           />
         </div>
@@ -65,11 +65,11 @@ export function CabinCard({
         </div>
       </a>
       {showAmenities && (
-        <div className="tiles amenity-labels">
+        <div className="tiles amenity-labels" role="group" aria-label="Удобства домика">
           {amenities.map(t => (
             <span key={t}>
               <span className={"tile " + t}><Icon name={t} /></span>
-              {features[t]}
+              <span className="amenity-name">{features[t]}</span>
             </span>
           ))}
         </div>

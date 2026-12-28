@@ -12,6 +12,7 @@ import {
 } from "@/lib/stay";
 import { cloud } from "@/lib/cloud";
 import { Icon } from "./cabin-card";
+import { CabinPhoto } from "./cabin-photo";
 export function MenuLink({
   href,
   title,
@@ -291,8 +292,10 @@ export function TripJourney({
               el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
           }}
         >
-          <img
-            src={"/hemme/" + stepParam + ".png"}
+          <CabinPhoto
+            name={stepParam}
+            sizes={zoomed ? "max(100vw, 178vh)" : "100vw"}
+            loading="eager"
             alt="Фото-ориентир крупным планом"
           />
         </div>
@@ -380,7 +383,7 @@ export function TripJourney({
             </div>
           )}
           <div className="stay-card">
-            <img alt={cabin.name} src={"/hemme/" + cabin.id + ".png"} />
+            <CabinPhoto alt={cabin.name} name={cabin.id} sizes="(max-width: 699px) 100vw, 680px" />
             <div className="card-copy">
               <small>
                 {stay.stage === "finished"
@@ -535,9 +538,10 @@ export function TripJourney({
                       href={home + "photo:" + img}
                       aria-label={"Увеличить: " + title}
                     >
-                      <img
+                      <CabinPhoto
                         className="guide-photo"
-                        src={"/hemme/" + img + ".png"}
+                        name={img}
+                        sizes="(max-width: 699px) 100vw, 680px"
                         alt={title}
                       />
                       <small className="photo-expand">На весь экран</small>
@@ -611,10 +615,11 @@ export function TripJourney({
             </p>
             {step === 1 && pine && (
               <a className="guide-link" href={home + "photo:key-box"}>
-                <img
+                <CabinPhoto
                   className="guide-photo"
                   alt="Ключница у входа"
-                  src="/hemme/key-box.png"
+                  name="key-box"
+                  sizes="(max-width: 699px) 100vw, 680px"
                 />
                 <small className="photo-expand">На весь экран</small>
               </a>

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { CabinPhoto } from "./cabin-photo";
 import { useLayoutEffect, useRef, type PointerEvent, type MouseEvent } from "react";
 import type { Cabin } from "@/lib/hemme";
 import { Icon } from "./cabin-card";
@@ -66,13 +66,11 @@ export function CabinGallery({
       }}
     >
       <div className="gallery-image-area" {...swipe}>
-        <Image
+        <CabinPhoto
           className="full-photo"
-          width={800}
-          height={1000}
           sizes="(max-width: 699px) 100vw, 760px"
           loading="eager"
-          src={"/hemme/" + cabin.gallery[index] + ".png"}
+          name={cabin.gallery[index]}
           alt={cabin.name + ", фото " + (index + 1)}
         />
         {cabin.gallery.length > 1 && (

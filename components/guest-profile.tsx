@@ -11,6 +11,7 @@ import {
 import { cabins, datesText, type Booking } from "@/lib/hemme";
 import { cloud } from "@/lib/cloud";
 import { Back, MenuLink } from "./trip-journey";
+import { CabinPhoto } from "./cabin-photo";
 const fields = [
   ["first", "Имя"],
   ["last", "Фамилия"],
@@ -121,7 +122,7 @@ export function GuestProfile({
         key={b.id}
         href={"#trip/" + b.id + "/overview"}
       >
-        <img src={"/hemme/" + c.id + ".png"} alt="" />
+        <CabinPhoto name={c.id} alt="" sizes="72px" />
         <div>
           <h3>{c.name}</h3>
           <small>

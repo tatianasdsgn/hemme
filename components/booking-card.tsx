@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { CabinPhoto } from "./cabin-photo";
 import type { ReactNode } from "react";
 import { cabins, datesText, guestsText, statusLabels, type Booking } from "@/lib/hemme";
 import { GuestSummaryList } from "./booking-guest";
@@ -9,7 +9,7 @@ export function BookingCard({ booking, children }: { booking: Booking; children:
   return (
     <article className="booking-block">
       <div className="booking-lead">
-        <Image src={"/hemme/" + cabin.id + ".png"} alt="" width={72} height={64} />
+        <CabinPhoto name={cabin.id} alt="" sizes="72px" />
         <div>
           <span className={"status " + booking.status} role="status" tabIndex={-1}>
             {statusLabels[booking.status]}
