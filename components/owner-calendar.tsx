@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   datesText, occupied, priceText, statusLabels, tripPrice, type Booking, type Cabin,
 } from "@/lib/hemme";
@@ -92,6 +92,23 @@ export function OwnerCalendar({
     : panel?.kind === "night" ? dateLabel(panel.date)
     : detail?.status === "approved" ? "Бронь" : "Заявка";
 
+  const home = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    const root = home.current;
+    if (!root) return;
+    if (!panel && opener.current) {
+      const fallback = root.querySelector<HTMLElement>("h1");
+      const next = root.querySelector<HTMLElement>('section[aria-label="Заявки"] button');
+      (opener.current.isConnected ? opener.current : next ?? fallback)?.focus();
+      opener.current = null;
+    } else if (panel && decisionId && (detail?.status !== "pending" || error)) {
+      root.querySelector<HTMLElement>('dialog [role="alert"], dialog [role="status"]')?.focus();
+    } else if (panel) {
+      root.querySelector<HTMLElement>("dialog .filter-heading button")?.focus();
+    }
+  }, [panel, decisionId, detail?.status, error]);
+
   function row(booking: Booking, from?: List) {
     return <RecordRow key={booking.id} booking={booking} cabin={cabin}
       conflict={booking.status === "pending" && isOccupied(booking.start, booking.end)}
@@ -122,14 +139,16 @@ export function OwnerCalendar({
   }
 
   return (
-    <section className={styles.home}>
+    <section ref={home} className={styles.home} onClickCapture={event => {
+      if (!panel) opener.current = (event.target as Element).closest<HTMLButtonElement>('button[aria-haspopup="dialog"]');
+    }}>
       <header>
         <div className={styles.brand}>
           <img src="/hemme/logo-dark.svg" width="65" height="16" alt="Hemme" />
           <small>{example && "Пример · "}{cabin.name}</small>
         </div>
         <div className="row">
-          <h1>Календарь</h1>
+          <h1 tabIndex={-1}>Календарь</h1>
           <button type="button" className="secondary" aria-haspopup="dialog"
             onClick={() => setPanel({ kind: "bookings" })}>
             <Icon name="bookings" />Брони
@@ -175,33 +194,39 @@ export function OwnerCalendar({
           overview={{ today, renderNight: night, legend: <OwnerLegend /> }} />
       </div>
       {panel && (
-        <KitDialog key={panel.kind} title={title} variant={styles.sheet} close={() => { setDecisionId(null); setPanel(null); }}>
+        <KitDialog title={title} variant={styles.sheet} close={() => { setDecisionId(null); setPanel(null); }}>
           {panel.kind === "detail" ? (
             <>
               {panel.from && <button type="button" className={styles.back}
                 onClick={() => setPanel(panel.from ?? null)}>К списку</button>}
               {detail ? (
-                <BookingCard booking={detail}>
-                  <strong>Итого {priceText(tripPrice(cabin, detail))}</strong>
+                <>
+                  <BookingCard booking={detail}>
+                    <strong>Итого {priceText(tripPrice(cabin, detail))}</strong>
+                    {detail.status === "pending" && (
+                      <>
+                        <p>{clash ? "Даты заняты. Подтвердить заявку нельзя." : "Даты свободны в Hemme"}</p>
+                        {decisionId === detail.id && error && <p role="alert" tabIndex={-1}>{error}</p>}
+                      </>
+                    )}
+                    {example ? (
+                      <a className="text-button" href={"#bookings/single/" + detail.id}>Как видит гость</a>
+                    ) : detail.status === "approved" && (
+                      <a className="primary" href={"#owner-trip/" + detail.id + "/chat"}>Открыть чат с гостем</a>
+                    )}
+                  </BookingCard>
                   {detail.status === "pending" && (
-                    <>
-                      <p>{clash ? "Даты заняты. Подтвердить заявку нельзя." : "Даты свободны в Hemme"}</p>
-                      {decisionId === detail.id && error && <p role="alert">{error}</p>}
+                    <div className={styles.decisions} aria-busy={busy}>
                       <button type="button" className="primary" disabled={busy || clash}
                         onClick={() => submit(detail.id, "approved")}>
                         Подтвердить за {priceText(tripPrice(cabin, detail))}
                       </button>
                       <button type="button" className="secondary" disabled={busy}
                         onClick={() => submit(detail.id, "declined")}>Отклонить</button>
-                    </>
+                    </div>
                   )}
-                  {example ? (
-                    <a className="text-button" href={"#bookings/single/" + detail.id}>Как видит гость</a>
-                  ) : detail.status === "approved" && (
-                    <a className="primary" href={"#owner-trip/" + detail.id + "/chat"}>Открыть чат с гостем</a>
-                  )}
-                </BookingCard>
-              ) : <p role="status">Заявка больше недоступна. Вернитесь к календарю.</p>}
+                </>
+              ) : <p role="status" tabIndex={-1}>Заявка больше недоступна. Вернитесь к календарю.</p>}
             </>
           ) : (
             <>

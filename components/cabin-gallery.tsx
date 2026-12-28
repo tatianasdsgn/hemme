@@ -1,6 +1,35 @@
-import { useEffect, useRef } from "react";
+import Image from "next/image";
+import { useLayoutEffect, useRef, type PointerEvent, type MouseEvent } from "react";
 import type { Cabin } from "@/lib/hemme";
 import { Icon } from "./cabin-card";
+export function usePhotoSwipe(count: number, index: number, select: (index: number) => void) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  return {
+    onPointerDown(e: PointerEvent) {
+      swiped.current = false;
+      start.current = e.isPrimary && e.pointerType !== "mouse" && count > 1
+        ? { x: e.clientX, y: e.clientY } : null;
+    },
+    onPointerCancel() { start.current = null; },
+    onPointerUp(e: PointerEvent) {
+      if (!start.current) return;
+      const dx = e.clientX - start.current.x;
+      const dy = e.clientY - start.current.y;
+      start.current = null;
+      if (Math.abs(dx) < 36 || Math.abs(dx) <= Math.abs(dy) * 1.35) return;
+      swiped.current = true;
+      select(Math.max(0, Math.min(count - 1, index + (dx < 0 ? 1 : -1))));
+    },
+    onClickCapture(e: MouseEvent) {
+      // A swipe ending on one of the full-screen arrows must not advance twice.
+      if (!swiped.current || e.detail === 0) return;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+  };
+}
+
 export function CabinGallery({
   cabin,
   index,
@@ -13,8 +42,8 @@ export function CabinGallery({
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const touch = useRef<number | null>(null);
-  useEffect(() => {
+  const swipe = usePhotoSwipe(cabin.gallery.length, index, select);
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     dialog.showModal();
@@ -36,21 +65,13 @@ export function CabinGallery({
         }
       }}
     >
-      <div
-        className="gallery-image-area"
-        onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          if (touch.current === null) return;
-          const delta = e.changedTouches[0].clientX - touch.current;
-          touch.current = null;
-          if (Math.abs(delta) > 40) {
-            e.preventDefault();
-            move(delta < 0 ? 1 : -1);
-          }
-        }}
-      >
-        <img
+      <div className="gallery-image-area" {...swipe}>
+        <Image
           className="full-photo"
+          width={800}
+          height={1000}
+          sizes="(max-width: 699px) 100vw, 760px"
+          loading="eager"
           src={"/hemme/" + cabin.gallery[index] + ".png"}
           alt={cabin.name + ", фото " + (index + 1)}
         />

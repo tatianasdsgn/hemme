@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cloud } from "@/lib/cloud";
 import { cabins, datesText, statusLabels, type Booking, type Cabin } from "@/lib/hemme";
@@ -10,10 +11,10 @@ import { Icon } from "./cabin-card";
 const timeoutMessage = "Я не успела подобрать домик. Попробуй ещё раз.";
 const errorMessage = "Не получается подобрать домик. Попробуй чуть позже.";
 
-export function Yola() {
+export function Yola({ size = 36 }: { size?: number }) {
   return (
     <span className="yola" aria-hidden="true">
-      <img src="/hemme/yola.png" alt="" width="1254" height="1254" />
+      <Image src="/hemme/yola.png" alt="" width={size} height={size} />
     </span>
   );
 }
@@ -151,7 +152,7 @@ export function CabinAssistant({
       </header>
       {welcome && (
         <div className="assistant-intro">
-          <Yola />
+          <Yola size={194} />
           <h2>Привет, я Ёла!</h2>
           <p>Помогу выбрать домик, найти бронь<br />и узнать, как заселиться</p>
         </div>
@@ -215,7 +216,7 @@ export function CabinAssistant({
       {current && (
         <>
           <div className="assistant-reply" aria-live="polite">
-            <Yola />
+            <Yola size={75} />
             <div><h3>{heading}</h3><p>{current.answer}</p></div>
           </div>
           <div className="card-grid">

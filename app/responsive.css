@@ -47,31 +47,60 @@ nav a span,
   .amenities > div {
     max-width: 68px;
   }
-  .app-shell:has(nav) :is(button, a, input, textarea) {
-    scroll-margin-bottom: 96px;
+  .app-shell {
+    --nav-inset: max(var(--space-24), env(safe-area-inset-bottom));
+    --nav-height: 58px;
+    --nav-clearance: calc(var(--nav-inset) + var(--nav-height) + var(--space-12));
+    --action-height: 0px;
+    --clearance: calc(var(--nav-clearance) + var(--action-height) + var(--space-16));
   }
-  /* Под плавающими кнопками не просвечивают строки прокручиваемой формы. */
-  nav::before {
+  .app-shell:has(> nav) {
+    padding-bottom: var(--clearance);
+  }
+  .app-shell:has(.booking-bar) { --action-height: 64px; }
+  .app-shell:has(.request-action) { --action-height: 100px; }
+  .app-shell:has(nav) :is(button, a, input, textarea, select):not(dialog *) {
+    scroll-margin-bottom: var(--clearance);
+  }
+  .app-shell:has(.catalog) .card-link { scroll-margin-top: 90px; }
+  nav {
+    bottom: var(--nav-inset);
+    z-index: 7;
+    box-shadow: var(--shadow-search);
+  }
+  /* Между панелями нельзя нажать на скрытые под ними поля и ссылки. */
+  .app-shell:has(.booking-bar, .request-action)::after {
     content: "";
-    position: absolute;
-    z-index: -1;
-    width: 100vw;
-    left: 50%;
-    transform: translateX(-50%);
-    inset-block: calc(-1 * var(--space-16)) calc(-1 * max(var(--space-24), env(safe-area-inset-bottom)));
-    background: linear-gradient(transparent, var(--nav-bg, var(--color-canvas)) var(--space-16));
-    pointer-events: none;
+    position: fixed;
+    inset: auto 0 0;
+    height: var(--clearance);
+    z-index: 2;
+    background: linear-gradient(transparent, var(--color-canvas) var(--space-24));
   }
-  .app-shell:has(.catalog) nav {
-    --nav-bg: var(--color-list);
-  }
-  nav::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0;
+  .request-layout .card-photo { max-height: min(32svh, 244px); }
+  .detail .booking-bar, .form-panel .request-action {
+    position: fixed;
+    inset: auto max(var(--space-16), env(safe-area-inset-right)) var(--nav-clearance) max(var(--space-16), env(safe-area-inset-left));
+    z-index: 3;
     background: var(--color-surface);
-    border-radius: inherit;
+    box-shadow: var(--shadow-search);
+    padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16);
+    border-radius: var(--radius-card);
+    margin: 0;
+  }
+  .booking-bar .primary { padding-inline: var(--space-12); }
+  .booking-bar h2 { white-space: nowrap; font-size: var(--text-subtitle); }
+  .form-panel .request-action { padding: var(--space-8); }
+  .request-action p { text-align: center; }
+  .request-action .primary { min-height: 48px; }
+  .gallery { height: clamp(264px, 54svh, 404px); }
+  .gallery.compact-gallery { height: 154px; }
+  @media (min-width: 470px) {
+    .app-shell:has(.request-action) { --action-height: 64px; }
+    .form-panel .request-action {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
   }
   .hero {
     min-height: calc(var(--brand-top) + 312px);
@@ -80,6 +109,30 @@ nav a span,
   .catalog .card-photo {
     max-height: clamp(164px, 23svh, 260px);
   }
+}
+@media (max-width: 699px) and (min-height: 481px) and (max-height: 735px) {
+  .hero {
+    --brand-top: max(var(--space-24), calc(env(safe-area-inset-top) + var(--space-20)));
+  }
+  .hero .logo { top: calc(env(safe-area-inset-top) + var(--space-20)); }
+}
+@media (max-width: 699px) and (max-height: 480px) {
+  .app-shell {
+    --nav-inset: max(var(--space-8), env(safe-area-inset-bottom));
+    --nav-height: 52px;
+    --nav-clearance: calc(var(--nav-inset) + var(--nav-height) + var(--space-8));
+  }
+  nav a { width: 44px; height: 44px; }
+  .app-shell .hero {
+    --brand-top: var(--space-12);
+    padding-top: var(--space-48);
+    min-height: 0;
+    padding-bottom: var(--space-48);
+  }
+  .hero .logo { top: var(--space-16); left: var(--space-16); }
+  .hero .search-tools { margin-bottom: 0; }
+  .hero .search-form { gap: var(--space-6); }
+  .gallery-tools { top: var(--space-16); }
 }
 @media (min-width: 700px) {
   .app-shell {
@@ -164,7 +217,9 @@ nav a span,
     inset: 0;
     width: 100%;
     height: 100%;
-    background-position: center 51%;
+  }
+  .hero-picture img {
+    object-position: center 51%;
   }
   .hero::after {
     inset: 0;
@@ -336,6 +391,15 @@ nav a span,
   }
   .booking-bar .primary {
     max-width: none;
+  }
+  .request-layout .request-action {
+    position: sticky;
+    bottom: 0;
+    background: var(--color-surface);
+    padding-block: var(--space-12);
+  }
+  .detail :is(a, button), .request-layout :is(button, input, textarea) {
+    scroll-margin-bottom: 124px;
   }
   .request-layout, .admin-layout, .profile-profile {
     max-width: 1080px;

@@ -9,7 +9,7 @@ type Props = {
   selectCabin: (id: string) => void;
   records: Booking[];
   isOccupied: (start: string, end: string) => boolean;
-  openCalendar: () => void;
+  openCalendar: React.MouseEventHandler<HTMLButtonElement>;
   calendarOpen: boolean;
   busy: boolean;
   decide: (id: string, status: "approved" | "declined") => void;

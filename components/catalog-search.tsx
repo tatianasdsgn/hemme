@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import Image from "next/image";
+import { useLayoutEffect, useState } from "react";
 import { useSearchMotion } from "./use-search-motion";
 import { datesText, guestsText, type Trip } from "@/lib/hemme";
 import { Icon } from "./cabin-card";
@@ -33,6 +34,12 @@ export function CatalogSearch({
   const [draft, setDraft] = useState("");
   const { form, bar, compact } = useSearchMotion(Boolean(anchor || sheet));
 
+  // На медленном соединении гость может ввести запрос до гидратации.
+  useLayoutEffect(() => {
+    const typed = form.current?.querySelector("input")?.value;
+    if (typed) setQuery(typed);
+  }, [form, setQuery]);
+
   function showPlaces(target: HTMLElement) {
     setDraft(query);
     setAnchor(target);
@@ -50,7 +57,10 @@ export function CatalogSearch({
   return (
     <>
       <header id="home" className="hero">
-        <div className="hero-picture" />
+        <div className="hero-picture">
+          <Image src="/hemme/cover.png" alt="" fill sizes="(max-width: 1248px) 100vw, 1248px"
+            loading="eager" fetchPriority="high" />
+        </div>
         <a href="#home" className="logo" aria-label="Hemme — на главную">
           <img alt="Hemme" src="/hemme/logo-light.svg" />
         </a>
@@ -185,42 +195,41 @@ export function CatalogSearch({
           title={compact ? "Поиск" : "Расположение"}
           close={() => setAnchor(null)}
           anchor={anchor}
-          variant={compact ? styles.popup : ""}
+          variant={styles.popup}
         >
-          {compact && (
-            <>
-              <form
-                className={styles.quick}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  find(draft);
+          <form
+            className={styles.quick}
+            onSubmit={(e) => {
+              e.preventDefault();
+              find(draft);
+            }}
+          >
+            <label className="pill field">
+              <Icon name="search" />
+              <input
+                data-autofocus
+                type="search"
+                enterKeyHint="search"
+                aria-label="Регион или название домика"
+                placeholder="Регион или домик"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    setAnchor(null);
+                  }
                 }}
-              >
-                <label className="pill field">
-                  <Icon name="search" />
-                  <input
-                    type="search"
-                    enterKeyHint="search"
-                    aria-label="Регион или название домика"
-                    placeholder="Регион или домик"
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Escape") {
-                        e.preventDefault();
-                        setAnchor(null);
-                      }
-                    }}
-                  />
-                </label>
-                <button className="primary">Найти</button>
-              </form>
-              <a className={styles.yola} href="#assistant">
-                <Yola />
-                <span>Спросить Ёлу<small>Подобрать домик по описанию</small></span>
-                <Icon name="chevron" />
-              </a>
-            </>
+              />
+            </label>
+            <button className="primary">Найти</button>
+          </form>
+          {compact && (
+            <a className={styles.yola} href="#assistant">
+              <Yola />
+              <span>Спросить Ёлу<small>Подобрать домик по описанию</small></span>
+              <Icon name="chevron" />
+            </a>
           )}
           <div className="place-choices">
             {places.map(([place, caption]) => (

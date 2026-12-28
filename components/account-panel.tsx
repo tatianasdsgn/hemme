@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { authenticate, cloud, type Account } from "@/lib/cloud";
 import { normalizedPhone, phoneLogin } from "@/lib/login";
 
-export function AccountPanel({ account }: { account: Account | null }) {
+export function AccountPanel({ account, embedded }: { account: Account | null; embedded?: boolean }) {
   const [byPhone, setByPhone] = useState(phoneLogin);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -67,7 +67,7 @@ export function AccountPanel({ account }: { account: Account | null }) {
   }
   return (
     <form className="panel form-panel" onSubmit={login} aria-busy={busy}>
-      <h3>Вход в Hemme</h3>
+      {!embedded && <h3>Вход в Hemme</h3>}
       {byPhone ? sentTo ? (
         <>
           <p role="status">Введите код для номера •••• {sentTo.slice(-4)}. На это есть до 3 минут.</p>

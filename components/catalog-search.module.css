@@ -43,7 +43,7 @@
   background: color-mix(in srgb, var(--color-canvas) calc(var(--join) * 100%), var(--color-surface));
   border-radius: var(--radius-pill);
 }
-.bar[aria-hidden="false"] button { pointer-events: auto; }
+.bar[data-settled][aria-hidden="false"] button { pointer-events: auto; }
 .bar button img {
   width: 24px;
   height: 24px;
@@ -74,8 +74,8 @@
 /* При переходе к результатам заголовок остаётся под панелью. */
 .bar ~ :global(.catalog) {
   --search-offset: max(90px, calc(env(safe-area-inset-top, 0px) + 82px));
-  /* 108px уже заложены в .app-shell. Даже у одного домика хватит места для прокрутки. */
-  min-height: max(58vh, calc(100dvh - var(--search-offset) - 108px));
+  /* Даже при одном результате учитываем место под меню и безопасную зону. */
+  min-height: max(58vh, calc(100dvh - var(--search-offset) - var(--clearance, 108px)));
   scroll-margin-top: var(--search-offset);
 }
 .bar ~ :global(.catalog) :is(a, button) {

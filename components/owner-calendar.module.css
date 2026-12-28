@@ -147,7 +147,19 @@ dialog.sheet[open] {
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
 }
-.sheet :global(.booking-block) { padding: 0; margin: 0; }
+.sheet :global(.booking-block) {
+  padding: var(--space-6);
+  margin: calc(-1 * var(--space-6));
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.decisions { display: grid; flex: none; gap: var(--space-8); }
+.decisions button { min-height: 44px; }
+@media (max-height: 500px) and (min-width: 500px) {
+  .decisions { grid-template-columns: 1fr auto; }
+}
+.sheet :global(.status:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .sheet :global(.secondary), .list .item, .sheet :global(.note) { background: var(--color-canvas); }
 .sheet :global(.note), .sheet [role="alert"] { padding: var(--space-12); border-radius: var(--radius-16); }
 .sheet [role="alert"] { background: var(--color-warm); }

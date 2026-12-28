@@ -40,22 +40,20 @@ export function useSearchMotion(blocked: boolean) {
     const fields = form.current;
     const dock = bar.current;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const header = fields.closest("main")?.querySelector("nav");
+    function visibleTop() {
+      const bounds = header?.getBoundingClientRect();
+      return bounds && bounds.top <= 0 ? bounds.bottom : 0;
+    }
     let origins = measure(fields, dock);
     let frame = 0;
-    let timer = 0;
     let last = 0;
     let target = 0;
-    let held = position.current === finish;
+    let folded = position.current === finish;
 
     function draw(s: number) {
       position.current = s;
       const moving = s > start;
-      // До скрытия поля снимаем фокус. Иначе WebKit при смене ширины
-      // прокручивает страницу обратно к уже скрытому полю ввода.
-      const focused = document.activeElement;
-      if (moving && focused instanceof HTMLInputElement && fields.contains(focused)) {
-        focused.blur();
-      }
       fields.toggleAttribute("data-morph", moving);
       dock.toggleAttribute("data-morph", moving);
       if (!moving) {
@@ -93,6 +91,8 @@ export function useSearchMotion(blocked: boolean) {
         button.style.paddingLeft = padding + "px";
         button.style.transform = "translate3d(" + left + "px," + rows[i] + "px,0)";
       });
+      // The moving surfaces are visual only until they reach their final targets.
+      dock.toggleAttribute("data-settled", s === finish);
       setCompact(labels === 0);
     }
 
@@ -104,7 +104,7 @@ export function useSearchMotion(blocked: boolean) {
       const ms = Math.min(34, Math.max(1, now - last));
       last = now;
       // На быстром свайпе не перескакиваем сразу из формы в готовое меню.
-      const step = Math.min(ms * 0.40, Math.abs(distance) * (1 - Math.exp(-ms / 22)));
+      const step = Math.min(ms * 0.75, Math.abs(distance) * (1 - Math.exp(-ms / 22)));
       if (Math.abs(distance) < 0.6 || reduced.matches) return draw(target);
       draw(current + Math.sign(distance) * step);
       frame = requestAnimationFrame(tick);
@@ -124,17 +124,18 @@ export function useSearchMotion(blocked: boolean) {
     }
     function sync() {
       const y = Math.max(0, window.scrollY);
-      clearTimeout(timer);
-      if (y < start - 8 || y >= finish) held = false;
-      if (reduced.matches) return aim(y < 96 ? Math.min(y, start) : finish);
-      if (y >= finish || held) return aim(finish);
-      aim(y);
-      if (y > start) {
-        timer = window.setTimeout(() => {
-          held = true;
-          aim(finish);
-        }, 125);
+      const input = fields.querySelector("input");
+      const editing = input && input === document.activeElement;
+      // Hold a visible editor in place. A pause alone must never fold the form.
+      if (editing && input.getBoundingClientRect().bottom > visibleTop()) {
+        folded = false;
+      } else if (y >= 112) {
+        folded = true;
+      } else if (y <= start) {
+        folded = false;
       }
+      if (folded && editing) input.blur();
+      aim(folded ? finish : Math.min(y, start));
     }
     function resize() {
       origins = measure(fields, dock);
@@ -143,7 +144,8 @@ export function useSearchMotion(blocked: boolean) {
     }
 
     const y = Math.max(0, window.scrollY);
-    draw(position.current ?? (y > start ? finish : y));
+    if (position.current === null) folded = y >= 112;
+    draw(position.current ?? (folded ? finish : Math.min(y, start)));
     sync();
     const observer = new ResizeObserver(resize);
     observer.observe(fields);
@@ -155,7 +157,6 @@ export function useSearchMotion(blocked: boolean) {
     window.addEventListener("resize", resize);
     return () => {
       observer.disconnect();
-      clearTimeout(timer);
       cancelAnimationFrame(frame);
       reduced.removeEventListener("change", sync);
       window.removeEventListener("scroll", sync);

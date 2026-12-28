@@ -1,18 +1,21 @@
 "use client";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
+  type MouseEventHandler,
   type ReactNode,
 } from "react";
+import Image from "next/image";
 import { cloud, writeBooking } from "@/lib/cloud";
 import { ScreenStatus, usePreviewState } from "./screen-status";
 import { BookingGuest, GuestSummaryList } from "./booking-guest";
 import { GuestProfile } from "./guest-profile";
 import { TripJourney } from "./trip-journey";
 import { useCabinReviews, CabinReviews } from "./cabin-reviews";
-import { CabinGallery } from "./cabin-gallery";
+import { CabinGallery, usePhotoSwipe } from "./cabin-gallery";
 import { KitDialog } from "./kit-dialog";
 import { GuestPicker } from "./guest-picker";
 import { FilterPanel } from "./filter-panel";
@@ -54,6 +57,7 @@ const tabs = [
   ["profile", "profile", "Профиль"],
 ];
 type Sheet =
+  | "login"
   | "dates"
   | "guestData"
   | "adminCalendar"
@@ -132,14 +136,31 @@ export default function HemmeApp() {
   const canAdmin = !cloud || !!live.account?.admin;
   const [editId, setEditId] = useState<string | null>(null);
   const [guestSummary, setGuestSummary] = useState<GuestSummary | null>(null);
-  const [comment, setComment] = useState("");
+  // Новая заявка и правка уже отправленной хранят отдельные черновики.
+  const [comments, setComments] = useState<Record<string, string>>({});
+  const previousAccount = useRef<string | undefined>(undefined);
   const [message, setMessage] = useState("");
   const [photo, setPhoto] = useState(0);
   const [busy, setBusy] = useState(false);
   const resultRef = useRef<HTMLElement>(null);
+  const lastResult = useRef<{ href: string; top: number } | null>(null);
   const [screen, id, tripSection] = route.split("/");
   const cabin = cabins.find((c) => c.id === id);
+  const swipe = usePhotoSwipe(cabin?.gallery.length ?? 0, photo, setPhoto);
   const expanded = screen === "details";
+  const draftKey = editId ? "edit:" + editId : "new:" + id;
+  const comment = comments[draftKey] ?? "";
+  function setComment(text: string) {
+    setComments(previous => ({ ...previous, [draftKey]: text }));
+  }
+  function clearComment() {
+    setComments(previous => {
+      const next = { ...previous };
+      delete next[draftKey];
+      return next;
+    });
+  }
+  const needsLogin = !preview && cloud && !live.account;
   const cabinReviews = useCabinReviews(
     screen === "home" || expanded ? (cabin?.id ?? "pine") : undefined,
     records,
@@ -188,13 +209,16 @@ export default function HemmeApp() {
     setSelection(null);
     setSheet(null);
     setGuestSummary(null);
-    setComment("");
+    // A guest may have typed before signing in. Never carry a signed-in draft over.
+    if (previousAccount.current) setComments({});
+    previousAccount.current = live.account?.id;
     setEditId(null);
   }, [live.account?.id]);
   useEffect(() => {
     if (preview === null) return;
     setTrip(preview ? exampleTrip : initialTrip());
     function navigate(event?: HashChangeEvent) {
+      if (event && event.newURL !== location.href) return;
       const mode = new URL(location.href).searchParams.get("llm");
       const initial =
         mode === "open"
@@ -207,11 +231,24 @@ export default function HemmeApp() {
         location.replace("./#" + destination);
         return;
       }
+      const from = event ? new URL(event.oldURL).hash : "";
+      if (destination === "home") {
+        if (!from || !/^#(home|details|request)\//.test(from)) lastResult.current = null;
+        // Back can arrive before React has even unmounted the catalog.
+        if (lastResult.current && resultRef.current) {
+          restoreResult();
+          return;
+        }
+      }
       setRoute(destination);
-      if (!destination.startsWith("request/")) {
+      // Просмотр того же домика из формы не должен начинать новую заявку.
+      const [nextScreen, nextCabin] = destination.split("/");
+      const sameCabin = nextCabin && nextCabin === from.split("/")[1] &&
+        ["home", "details", "request"].includes(nextScreen);
+      const fromBookings = from === "#bookings" && nextScreen === "request";
+      if (!sameCabin && !fromBookings) {
         setEditId(null);
         setGuestSummary(null);
-        setComment("");
       }
       setMessage("");
       setPhoto(0);
@@ -244,6 +281,54 @@ export default function HemmeApp() {
       window.removeEventListener("storage", sync);
     };
   }, [preview]);
+  function restoreResult() {
+    const saved = lastResult.current;
+    if (!saved || !resultRef.current) return;
+    const link = Array.from(resultRef.current.querySelectorAll<HTMLAnchorElement>(".card-link"))
+      .find(el => el.hash === saved.href);
+    if (!link) return;
+    window.scrollTo(0, window.scrollY + link.getBoundingClientRect().top - saved.top);
+    link.focus({ preventScroll: true });
+  }
+  useLayoutEffect(() => {
+    if (route === "home") restoreResult();
+  }, [route]);
+
+  // Browsers may leave keyboard focus behind fixed UI when the element is
+  // technically inside the viewport. Recheck after native focus scrolling.
+  useEffect(() => {
+    if (!["home", "details", "request"].includes(screen) || !cabin) return;
+    let frame = 0;
+    function revealFocus() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const field = document.activeElement;
+        if (!(field instanceof HTMLElement) || !field.matches(":focus-visible") ||
+            !field.closest(".detail, .request-layout") ||
+            field.closest("dialog, .booking-bar, .request-action")) return;
+        const action = document.querySelector(".booking-bar, .request-action");
+        if (!action) return;
+        const viewport = window.visualViewport;
+        const top = (viewport?.offsetTop ?? 0) + 12;
+        const bottom = Math.min(top + (viewport?.height ?? innerHeight) - 24,
+          action.getBoundingClientRect().top - 16);
+        const rect = field.getBoundingClientRect();
+        if (rect.bottom <= bottom && rect.top >= top) return;
+        const delta = rect.height > bottom - top
+          ? (rect.top + rect.bottom - top - bottom) / 2
+          : rect.top < top ? rect.top - top : rect.bottom - bottom;
+        window.scrollBy(0, delta);
+      });
+    }
+    document.addEventListener("focusin", revealFocus);
+    window.visualViewport?.addEventListener("resize", revealFocus);
+    return () => {
+      document.removeEventListener("focusin", revealFocus);
+      window.visualViewport?.removeEventListener("resize", revealFocus);
+      cancelAnimationFrame(frame);
+    };
+  }, [screen, cabin]);
+
   function toggle(c: Cabin) {
     const next = favorites.includes(c.id)
       ? favorites.filter((id) => id !== c.id)
@@ -261,7 +346,15 @@ export default function HemmeApp() {
     setMessage("");
     setSheet(s);
   }
+  function sheetButton(s: Sheet): MouseEventHandler<HTMLButtonElement> {
+    return event => {
+      // WebKit не всегда фокусирует нажатую кнопку до открытия модального окна.
+      event.currentTarget.focus({ preventScroll: true });
+      openSheet(s);
+    };
+  }
   function runSearch(text = query, reveal = true) {
+    lastResult.current = null;
     setQuery(text);
     setSearch(text.trim());
     setSearched(true);
@@ -320,9 +413,15 @@ export default function HemmeApp() {
   }
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!cabin) return;
+    if (!cabin || busy || !validDates || unavailable) return;
+    if (needsLogin) {
+      (e.nativeEvent as SubmitEvent).submitter?.focus({ preventScroll: true });
+      openSheet("login");
+      return;
+    }
     if (preview) {
       setSample({ ...exampleBooking, ...trip, cabin: cabin.id, comment: comment.trim() });
+      clearComment();
       location.hash = "request/" + cabin.id;
       return;
     }
@@ -358,7 +457,7 @@ export default function HemmeApp() {
       },
       () => {
         setEditId(null);
-        setComment("");
+        clearComment();
         location.hash = "bookings";
       },
       () => writeBooking("save", editId, cabin.id, trip, comment, guestSummary),
@@ -419,7 +518,8 @@ export default function HemmeApp() {
     setTrip({ start: b.start, end: b.end, adults: b.adults, children: b.children });
     setEditId(b.id);
     setGuestSummary(b.guestSummary ?? null);
-    setComment(b.comment);
+    const key = "edit:" + b.id;
+    setComments(previous => ({ ...previous, [key]: previous[key] ?? b.comment }));
     location.hash = "request/" + b.cabin;
   }
   const visibleRecords = records.filter((b) =>
@@ -556,7 +656,15 @@ export default function HemmeApp() {
             sheet={sheet}
             openSheet={openSheet}
           />
-          <section ref={resultRef} className="catalog">
+          <section
+            ref={resultRef}
+            className="catalog"
+            onClickCapture={event => {
+              const link = (event.target as Element).closest<HTMLAnchorElement>("a.card-link");
+              if (link && !event.metaKey && !event.ctrlKey && !event.shiftKey)
+                lastResult.current = { href: link.hash, top: link.getBoundingClientRect().top };
+            }}
+          >
             <h1>
               {searched && found.length === 1 ? "1 домик" : "Где остановиться"}
             </h1>
@@ -598,11 +706,15 @@ export default function HemmeApp() {
       )}
       {(screen === "home" || expanded) && cabin && (
         <div className="cabin-layout">
-          <section className={"gallery" + (expanded ? " compact-gallery" : "")}>
-            <img
+          <section className={"gallery" + (expanded ? " compact-gallery" : "")} {...swipe}>
+            <Image
               className="gallery-photo"
+              width={760}
+              height={760}
+              sizes="(max-width: 699px) 100vw, (max-width: 1280px) 54vw, 680px"
+              loading="eager"
               src={"/hemme/" + cabin.gallery[photo] + ".png"}
-              alt={cabin.name}
+              alt={cabin.name + ", фото " + (photo + 1)}
             />
             <div className="gallery-tools">
               <a
@@ -638,11 +750,11 @@ export default function HemmeApp() {
                   }
                 />
               </button>
-              <button className="secondary" onClick={() => openSheet("photos")}>
+              <button className="secondary" onClick={sheetButton("photos")}>
                 Все фото
               </button>
             </div>
-            <div className="dots">
+            {cabin.gallery.length > 1 && <div className="dots">
               {cabin.gallery.map((p, i) => (
                 <button
                   key={p}
@@ -651,7 +763,7 @@ export default function HemmeApp() {
                   onClick={() => setPhoto(i)}
                 />
               ))}
-            </div>
+            </div>}
           </section>
           <section className={"detail" + (expanded ? " expanded-detail" : "")}>
             <div className="handle" />
@@ -675,17 +787,17 @@ export default function HemmeApp() {
             <h3>Условия бронирования</h3>
             {id === "pine" ? (
               <div className="conditions">
-                <button onClick={() => openSheet("terms")}>
+                <button onClick={sheetButton("terms")}>
                   <Icon name="pet" />
                   Можно с питомцем
                 </button>
-                <button onClick={() => openSheet("terms")}>
+                <button onClick={sheetButton("terms")}>
                   <Icon name="keypad" />
                   Бесконтактное заселение
                 </button>
               </div>
             ) : (
-              <button className="secondary" onClick={() => openSheet("terms")}>
+              <button className="secondary" onClick={sheetButton("terms")}>
                 Посмотреть условия
               </button>
             )}
@@ -696,7 +808,7 @@ export default function HemmeApp() {
                 )}
                 <button
                   className="secondary wide-action"
-                  onClick={() => openSheet("terms")}
+                  onClick={sheetButton("terms")}
                 >
                   Подробнее
                 </button>
@@ -762,10 +874,6 @@ export default function HemmeApp() {
               </div>
               <a
                 className="primary"
-                onClick={() => {
-                  setEditId(null);
-                  setComment("");
-                }}
                 href={"#request/" + cabin.id + (preview ? "/form" : originSuffix)}
               >
                 Забронировать
@@ -785,15 +893,14 @@ export default function HemmeApp() {
             <Icon name="back-dark" />
           </a>
           <h1>Оформление брони</h1>
-          <CabinCard cabin={cabin} />
-          {!preview && cloud && !live.account && <AccountPanel account={live.account} />}
-          <form onSubmit={submit} className="panel form-panel">
+          <CabinCard cabin={cabin} detailHref={"#home/" + cabin.id + originSuffix} showAmenities />
+          <form onSubmit={submit} className="panel form-panel" aria-busy={busy}>
             <h3>Ваша поездка</h3>
             {preview && <p className="muted">Учебный пример. Заявка останется только в этой вкладке.</p>}
             <button
               type="button"
               className="kit-field"
-              onClick={() => openSheet("dates")}
+              onClick={sheetButton("dates")}
             >
               <small>Заезд и выезд</small>
               <span>{datesText(trip.start, trip.end)}</span>
@@ -801,7 +908,7 @@ export default function HemmeApp() {
             <button
               type="button"
               className="kit-field"
-              onClick={() => openSheet("guests")}
+              onClick={sheetButton("guests")}
             >
               <small>Гости</small>
               <span>{guestsText(trip)}</span>
@@ -813,7 +920,7 @@ export default function HemmeApp() {
                 <button
                   type="button"
                   className="secondary"
-                  onClick={() => openSheet("guestData")}
+                  onClick={sheetButton("guestData")}
                 >
                   {guestSummary
                     ? "Обновить из профиля"
@@ -839,36 +946,32 @@ export default function HemmeApp() {
                 placeholder="Что важно знать администратору?"
               />
             </label>
-            {validDates && (
-              <p>
-                Итого{" "}
-                <strong>
-                  {priceText(tripPrice(cabin, trip))}
-                </strong>
-              </p>
-            )}
-            {unavailable && (
-              <p role="alert">Этот домик уже занят. Выберите другие даты.</p>
-            )}
-            {!validDates && (
-              <p>Выберите будущую поездку с выездом после заезда.</p>
-            )}
-            <button
-              className="primary"
-              disabled={
-                busy ||
-                !validDates ||
-                unavailable ||
-                (!preview && !!cloud && (!live.account || !!live.error))
-              }
-            >
-              {preview ? "Отправить пример заявки" : editId ? "Сохранить изменения" : "Отправить заявку"}
-            </button>
+            <div className="request-action">
+              {unavailable ? (
+                <p role="alert">Этот домик уже занят. Выберите другие даты.</p>
+              ) : !validDates ? (
+                <p>Выберите будущую поездку с выездом после заезда.</p>
+              ) : (
+                <p>Итого <strong>{priceText(tripPrice(cabin, trip))}</strong></p>
+              )}
+              <button
+                className="primary"
+                disabled={busy || !validDates || unavailable ||
+                  (!preview && cloud && (live.loading || !!live.error))}
+              >
+                {busy ? "Сохраняем…" : needsLogin ? "Войти и продолжить" :
+                  preview ? "Отправить пример заявки" : editId ? "Сохранить изменения" : "Отправить заявку"}
+              </button>
+            </div>
           </form>
         </section>
       )}
-      {collectionEmpty && (
-        <EmptyCollection bookings={screen === "bookings"} preview={!!preview} />
+      {collectionEmpty && !(screen === "bookings" && needsLogin && live.error) && (
+        <EmptyCollection
+          bookings={screen === "bookings"}
+          preview={!!preview}
+          login={screen === "bookings" && needsLogin ? sheetButton("login") : undefined}
+        />
       )}
       {!collectionEmpty && (screen === "favorites" || screen === "shared") && (
         <section className="kit-collection">
@@ -928,7 +1031,7 @@ export default function HemmeApp() {
           selectCabin={setAdminCabin}
           records={visibleRecords}
           isOccupied={(start, end) => isBusy(adminCabin, start, end)}
-          openCalendar={() => openSheet("adminCalendar")}
+          openCalendar={sheetButton("adminCalendar")}
           calendarOpen={sheet === "adminCalendar"}
           busy={busy}
           decide={decide}
@@ -1009,6 +1112,11 @@ export default function HemmeApp() {
           {message}
         </p>
       )}
+      {sheet === "login" && needsLogin && (
+        <KitDialog title="Вход в Hemme" close={() => setSheet(null)} variant="login-dialog">
+          <AccountPanel account={null} embedded />
+        </KitDialog>
+      )}
       {sheet === "filters" && (
         <FilterPanel
           value={filter}
@@ -1040,20 +1148,22 @@ export default function HemmeApp() {
           anchor={searchAnchor.current}
           variant="kit-calendar"
         >
-          {!formScreen && (
-            <p className="range-caption">
-              <span>Заезд</span>
-              {draft.start.slice(-2) || "—"}
-              <span>Выезд</span>
-              {draft.end.slice(-2) || "—"}
-            </p>
-          )}
-          <CabinCalendar
-            isOccupied={(a, b) =>
-              !!(formScreen && cabin && isBusy(cabin.id, a, b))
-            }
-            selection={{ trip: draft, change: setDraft, today }}
-          />
+          <div className="calendar-scroll">
+            {!formScreen && (
+              <p className="range-caption">
+                <span>Заезд</span>
+                {draft.start.slice(-2) || "—"}
+                <span>Выезд</span>
+                {draft.end.slice(-2) || "—"}
+              </p>
+            )}
+            <CabinCalendar
+              isOccupied={(a, b) =>
+                !!(formScreen && cabin && isBusy(cabin.id, a, b))
+              }
+              selection={{ trip: draft, change: setDraft, today }}
+            />
+          </div>
           <button
             type="button"
             className="primary"
@@ -1088,6 +1198,7 @@ export default function HemmeApp() {
         />
       )}
       {sheet &&
+        sheet !== "login" &&
         sheet !== "photos" &&
         sheet !== "filters" &&
         sheet !== "dates" &&

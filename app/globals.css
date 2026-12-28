@@ -72,6 +72,9 @@
   --shadow-popup: 0 6px 18px rgb(0 0 0 / 14%);
   --drop-shadow-photo: 0 1px 2px var(--color-ink);
   --text-display: clamp(32px, 3.6vw, 48px);
+  --motion-press: 80ms;
+  --motion-quick: 140ms;
+  --motion-panel: 180ms;
   --shadow-search: 0 2px 14px rgb(0 0 0 / 12%);
 }
 * {
@@ -167,7 +170,10 @@ small {
   left: -2%;
   width: 104%;
   height: 563px;
-  background: url("/hemme/cover.png") center/cover;
+  background: var(--color-gallery-shade);
+}
+.hero-picture img {
+  object-fit: cover;
 }
 .hero:after {
   content: "";
@@ -196,6 +202,9 @@ small {
   margin-bottom: var(--space-8);
 }
 .filter-button {
+  padding-inline: var(--space-8);
+  border-radius: var(--radius-pill);
+  background: var(--color-gallery-shade);
   position: relative;
   height: 32px;
   display: flex;
@@ -319,7 +328,10 @@ small {
   width: 100%;
 }
 .card-photo {
+  position: relative;
   aspect-ratio: 361 / 244;
+}
+.card-photo img {
   object-fit: cover;
 }
 .card-copy {
@@ -375,7 +387,6 @@ small {
 nav {
   position: fixed;
   z-index: 4;
-  bottom: max(24px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -439,10 +450,25 @@ nav a.selected img {
 .panel.form-panel {
   margin-top: var(--space-24);
 }
+.request-action {
+  display: grid;
+  gap: var(--space-8);
+}
+.amenity-labels {
+  padding: 0 var(--space-16) var(--space-16);
+  gap: var(--space-12);
+}
+.amenity-labels > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--text-caption);
+}
 .form-panel .primary {
   width: 100%;
 }
 .gallery {
+  touch-action: pan-y pinch-zoom;
   height: 404px;
   position: relative;
 }
@@ -471,15 +497,15 @@ nav a.selected img {
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: var(--space-6);
+  gap: 0;
   align-items: center;
   background: var(--color-gallery-shade);
   border-radius: var(--radius-pill);
   padding: var(--space-4);
 }
 .dots button {
-  width: 18px;
-  height: 16px;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
 }
@@ -1146,6 +1172,27 @@ textarea {
 .kit-dialog.kit-anchored::backdrop {
   background: transparent;
 }
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog[open] { overscroll-behavior: contain; }
+.login-dialog .form-panel { margin: 0; padding: 0; }
+.kit-calendar .calendar-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-6);
+  margin: calc(-1 * var(--space-6));
+}
+.calendar-scroll .range-caption { margin-bottom: var(--space-16); }
+.kit-dialog .filter-heading,
+.kit-dialog > .primary,
+.kit-dialog .filter-actions { flex-shrink: 0; }
+@media (max-height: 600px) {
+  .kit-dialog[open] { gap: var(--space-12); padding: var(--space-12); }
+  .calendar-scroll .range-caption { margin-bottom: var(--space-8); }
+}
+.kit-dialog.kit-calendar,
 .kit-dialog.filter-panel {
   overflow: hidden;
 }
@@ -1700,7 +1747,7 @@ textarea {
   object-fit: cover;
 }
 .gallery-image-area {
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   position: relative;
 }
 .previous-photo,
@@ -1735,9 +1782,6 @@ textarea {
 .compact-gallery .dots {
   display: none;
 }
-.expanded-detail {
-  padding-bottom: 92px;
-}
 .about-house,
 .cabin-reviews {
   display: grid;
@@ -1750,21 +1794,12 @@ textarea {
 .about-house .secondary + h3 {
   margin-top: var(--space-12);
 }
-.expanded-detail .booking-bar {
-  position: sticky;
-  bottom: 88px;
-  padding: var(--space-12) 0;
-  background: var(--color-canvas);
-}
 .full-gallery .dots {
   height: 28px;
   gap: 0;
   padding: 0 var(--space-3);
 }
-.full-gallery .dots button {
-  width: 24px;
-  height: 28px;
-}
+.full-gallery .dots button { height: 28px; }
 
 .guide-icon img {
   filter: brightness(0);
@@ -1970,9 +2005,11 @@ textarea {
 }
 .assistant .card-photo {
   aspect-ratio: 361 / 148;
+}
+.assistant .card-photo img {
   object-position: center 53%;
 }
-.assistant .cabin-card:last-child .card-photo {
+.assistant .cabin-card:last-child .card-photo img {
   object-position: center 56%;
 }
 .assistant-status {
@@ -1991,4 +2028,49 @@ textarea {
   .assistant-intro .yola {
     --fox-height: 100px;
   }
+}
+
+/* Feedback is independent of the selected state and keyboard outline. */
+:where(button:not(:disabled), a.primary, a.secondary, a.round, .assistant-entry, nav a) {
+  transition: background-color var(--motion-quick), box-shadow var(--motion-quick),
+    filter var(--motion-quick), scale var(--motion-quick) ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(button:not(:disabled), a.primary, a.secondary, a.round, .assistant-entry, nav a):hover {
+    filter: brightness(.94);
+  }
+  .filter-button:hover, .close-gallery:hover {
+    opacity: .86;
+  }
+  .card-link:hover h3, .text-button:hover {
+    text-decoration: underline;
+    text-underline-offset: var(--space-4);
+  }
+}
+:is(button:not(:disabled), a.primary, a.secondary, a.round, .assistant-entry, nav a):active {
+  filter: brightness(.87);
+  scale: .97;
+  transition-duration: var(--motion-press);
+}
+:is(.previous-photo, .next-photo):active { scale: 1; }
+.favorite img, .gallery-tools .round img {
+  transition: scale var(--motion-quick) ease-out;
+}
+:is(.favorite, .gallery-tools .round)[aria-pressed=true] img { scale: 1.1; }
+.dots button::after { transition: background-color var(--motion-quick); }
+@keyframes show-dialog {
+  from { opacity: .4; translate: 0 var(--space-8); }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes show-status {
+  from { opacity: .55; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: show-dialog var(--motion-panel) ease-out; }
+  .status:is(.approved, .declined), [role="alert"] { animation: show-status var(--motion-quick) ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, a, img), .dots button::after { transition: none !important; }
+  :is(button:not(:disabled), a.primary, a.secondary, a.round, .assistant-entry, nav a):active { scale: 1; }
 }

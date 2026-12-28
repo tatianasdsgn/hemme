@@ -1,9 +1,11 @@
 export function EmptyCollection({
   bookings,
   preview,
+  login,
 }: {
   bookings: boolean;
   preview: boolean;
+  login?: React.MouseEventHandler<HTMLButtonElement>;
 }) {
   const prefix = preview ? "./#" : "#";
   return (
@@ -23,13 +25,16 @@ export function EmptyCollection({
       />
       <div className="empty-action">
         <h3>
-          {bookings ? "Пока нет бронирований" : "Пока тут ничего не сохранено"}
+          {login ? "Войдите, чтобы увидеть свои бронирования" :
+            bookings ? "Пока нет бронирований" : "Пока тут ничего не сохранено"}
         </h3>
-        <a className="primary" href={prefix + "home"}>
-          Выбрать
-        </a>
+        {login ? (
+          <button type="button" className="primary" onClick={login}>Войти</button>
+        ) : (
+          <a className="primary" href={prefix + "home"}>Выбрать</a>
+        )}
       </div>
-      {bookings && (
+      {bookings && !login && (
         <a className="kit-history-link" href={prefix + "history"}>
           <span>
             История поездок<small>Завершённые бронирования</small>
