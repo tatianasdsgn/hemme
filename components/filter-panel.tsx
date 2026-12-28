@@ -1,6 +1,5 @@
 import { cabinCount } from "@/lib/selections";
-import type { PrivacyMap } from "@/lib/privacy";
-import { PrivacyFilters } from "./cabin-privacy";
+import { PrivacyFilters, type PrivacySource } from "./cabin-privacy";
 import { Fragment, useState } from "react";
 import { KitDialog } from "./kit-dialog";
 import { filterGroups, type SearchFilters } from "@/lib/search-filters";
@@ -14,14 +13,18 @@ export function FilterPanel({
   apply,
 }: {
   value: SearchFilters;
-  privacy: PrivacyMap | null;
+  privacy: PrivacySource;
   count: (filters: SearchFilters) => number;
   anchor: HTMLButtonElement | null;
   close: () => void;
   apply: (next: SearchFilters) => void;
 }) {
   const [draft, setDraft] = useState<SearchFilters>(value);
-  const total = draft.privacy?.length ? count(draft) : null;
+  const total = !draft.privacy?.length ? null : typeof privacy === "string" ? privacy : count(draft);
+  const label = total === null ? "Показать варианты" :
+    total === "loading" ? "Проверяем…" :
+    total === "error" ? "Нет данных" :
+    total === 0 ? "Нет вариантов" : "Показать " + cabinCount(total);
   return (
     <KitDialog
       title="Фильтры"
@@ -75,8 +78,8 @@ export function FilterPanel({
         <button type="button" onClick={() => apply({})}>
           Сбросить
         </button>
-        <button type="button" disabled={total === 0} onClick={() => apply(draft)}>
-          <span aria-live="polite">{total === null ? "Показать варианты" : total === 0 ? "Нет вариантов" : "Показать " + cabinCount(total)}</span>
+        <button type="button" disabled={total === 0 || typeof total === "string"} onClick={() => apply(draft)}>
+          <span aria-live="polite">{label}</span>
         </button>
       </div>
     </KitDialog>

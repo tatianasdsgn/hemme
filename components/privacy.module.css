@@ -73,7 +73,11 @@ dialog.sheet[open] { gap: var(--space-16); overflow: hidden; }
 .summary dd { text-align: right; }
 .summary dd[data-private="true"] { font-weight: 600; }
 .summary small { font-size: var(--text-caption); }
-.filters p { margin: var(--space-4) 0 var(--space-12); }
+/* Место под ответ сохраняет положение зон, пока гость делает выбор. */
+.filters p { min-height: 2lh; margin: var(--space-4) 0 var(--space-12); }
+@media (max-width: 374px) {
+  .filters p { min-height: 3lh; }
+}
 .zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); }
 .zones button {
   display: grid;

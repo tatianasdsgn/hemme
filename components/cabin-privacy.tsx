@@ -128,10 +128,12 @@ export function PrivacyControl({ cabin }: { cabin: string }) {
   </>;
 }
 
+export type PrivacySource = PrivacyMap | "loading" | "error";
+
 export function PrivacyFilters({ values, selected, change }: {
-  values: PrivacyMap | null; selected: Field[]; change: (next: Field[]) => void;
+  values: PrivacySource; selected: Field[]; change: (next: Field[]) => void;
 }) {
-  const missing = selected.some(field => !Object.values(values ?? {}).some(
+  const missing = typeof values !== "string" && selected.some(field => !Object.values(values).some(
     cabin => cabin && cabin[field] !== "unknown"
   ));
   function toggle(field: Field) {
@@ -141,7 +143,8 @@ export function PrivacyFilters({ values, selected, change }: {
     <div className="filter-caption"><h3>Приватность</h3>
       <small>{selected.length ? "Выбрано · " + selected.length : "Любая"}</small>
     </div>
-    <p aria-live="polite">{!values ? "Не удалось загрузить условия. Обновите страницу." :
+    <p aria-live="polite">{values === "loading" ? "Загружаем условия приватности…" :
+      values === "error" ? "Не удалось загрузить условия. Обновите страницу." :
       missing ? "Владельцы пока не указали эти условия. Снимите выбор, чтобы увидеть домики." :
       "Что не должно быть видно из соседних домиков и с общих дорожек?"}</p>
     <div className={styles.zones}>{zones.map(field =>

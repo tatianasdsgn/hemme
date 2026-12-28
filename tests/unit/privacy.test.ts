@@ -1,9 +1,32 @@
 import { expect, test, vi } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { FilterPanel } from "@/components/filter-panel";
+import type { PrivacySource } from "@/components/cabin-privacy";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { emptyPrivacy, examplePrivacy, matchesPrivacy, privacySummary, validPrivacy } from "@/lib/privacy";
 import { matchesFilters, type SearchFilters } from "@/lib/search-filters";
 import { readLists } from "@/lib/selections";
 import { snapshot } from "@/lib/server/snapshot";
+
+test("До ответа сервера фильтр не показывает ошибку или отсутствие вариантов", () => {
+  const count = vi.fn(() => 0);
+  const render = (privacy: PrivacySource) => renderToStaticMarkup(createElement(FilterPanel, {
+    value: { privacy: ["terrace"] }, privacy, count, anchor: null,
+    apply() {}, close() {},
+  }));
+  const pending = render("loading");
+  expect(pending).toContain("Загружаем условия");
+  expect(pending).toContain("Проверяем…");
+  expect(pending).not.toContain("Не удалось");
+  expect(pending).not.toContain("Нет вариантов");
+  expect(render("error")).toContain("Не удалось загрузить условия");
+  expect(count).not.toHaveBeenCalled();
+  const ready = render({});
+  expect(ready).toContain("Владельцы пока не указали");
+  expect(ready).toContain("Нет вариантов");
+  expect(count).toHaveBeenCalledOnce();
+});
 
 test("владелец передаёт ровно четыре условия из допустимого набора", () => {
   for (const item of [emptyPrivacy, ...Object.values(examplePrivacy)]) expect(validPrivacy(item)).toBe(true);

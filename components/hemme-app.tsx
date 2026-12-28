@@ -125,6 +125,7 @@ export default function HemmeApp() {
   // До чтения адреса не подключаем аккаунт к демонстрации.
   const live = useCloudBookings(preview === "");
   const privacy = usePrivacy(preview, live);
+  const guestPrivacy = privacy.unavailable ? (live.loading ? "loading" : "error") : privacy.values;
   const store = useFavorites(preview, live.account?.id, route);
   const { favorites, toggle } = store;
   const records = cloud ? live.records : localRecords;
@@ -673,7 +674,7 @@ export default function HemmeApp() {
             <h1>
               {searched && found.length === 1 ? "1 домик" : "Где остановиться"}
             </h1>
-            {privacy.unavailable && !!filter.privacy?.length && (
+            {guestPrivacy === "error" && !!filter.privacy?.length && (
               <p role="alert">Не удалось загрузить условия приватности. Попробуйте обновить страницу.</p>
             )}
             <div className="card-grid">
@@ -794,8 +795,9 @@ export default function HemmeApp() {
                 ? "Приозерский район · ~120 км от Петербурга"
                 : cabin.location}
             </p>
-            {privacy.unavailable ? <p>Условия приватности пока недоступны.</p> :
-              <GuestPrivacy value={privacy.values[cabin.id]}/>}
+            {guestPrivacy === "loading" ? <p role="status">Загружаем условия приватности…</p> :
+              guestPrivacy === "error" ? <p>Условия приватности пока недоступны.</p> :
+              <GuestPrivacy value={guestPrivacy[cabin.id]}/>}
             <h3>Условия бронирования</h3>
             {id === "pine" ? (
               <div className="conditions">
@@ -1132,7 +1134,7 @@ export default function HemmeApp() {
       {sheet === "filters" && (
         <FilterPanel
           value={filter}
-          privacy={privacy.unavailable ? null : privacy.values}
+          privacy={guestPrivacy}
           count={draft => results(draft, true, query.trim()).length}
           anchor={searchAnchor.current}
           close={() => setSheet(null)}
