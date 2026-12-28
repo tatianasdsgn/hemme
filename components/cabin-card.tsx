@@ -1,3 +1,5 @@
+import { ZoneIcon } from "./cabin-privacy";
+import { privacySummary, type Privacy } from "@/lib/privacy";
 import Image from "next/image";
 import { Cabin, features, priceText } from "@/lib/hemme";
 export function Icon({ name }: { name: string }) {
@@ -5,17 +7,24 @@ export function Icon({ name }: { name: string }) {
 }
 export function CabinCard({
   cabin,
+  privacy,
   favorite,
+  hasLists,
   toggle,
   detailHref,
   showAmenities,
 }: {
   cabin: Cabin;
+  privacy?: Privacy;
   favorite?: boolean;
+  hasLists?: boolean;
   toggle?: () => void;
   detailHref?: string;
   showAmenities?: boolean;
 }) {
+  const summary = privacySummary(privacy);
+  const noTerrace = privacy?.terrace === "absent";
+  const amenities = cabin.tiles.filter(t => t !== "terrace" || !noTerrace);
   return (
     <article className="cabin-card">
       <a
@@ -38,9 +47,11 @@ export function CabinCard({
             <span className="price">от {priceText(cabin.price)} / ночь</span>
           </div>
           <p className="muted">{cabin.location}</p>
-          <p>{cabin.summary}</p>
+          {summary ? (
+            <p className="privacy-line"><ZoneIcon name="hidden"/>{summary}</p>
+          ) : <p>{noTerrace && cabin.id === "pine" ? "Выход к воде" : cabin.summary}</p>}
           {!showAmenities && <div className="tiles">
-            {cabin.tiles.map((t) => (
+            {amenities.map((t) => (
               <span
                 key={t}
                 className={"tile " + t}
@@ -55,7 +66,7 @@ export function CabinCard({
       </a>
       {showAmenities && (
         <div className="tiles amenity-labels">
-          {cabin.tiles.map(t => (
+          {amenities.map(t => (
             <span key={t}>
               <span className={"tile " + t}><Icon name={t} /></span>
               {features[t]}
@@ -67,7 +78,7 @@ export function CabinCard({
         <button
           className="favorite"
           aria-label={
-            (favorite ? "Убрать из избранного: " : "В избранное: ") + cabin.name
+            (hasLists ? "Выбрать подборки: " : favorite ? "Убрать из избранного: " : "В избранное: ") + cabin.name
           }
           aria-pressed={!!favorite}
           onClick={toggle}

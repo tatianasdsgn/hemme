@@ -1,3 +1,4 @@
+import { PrivacyControl } from "./cabin-privacy";
 import type { Booking, Cabin } from "@/lib/hemme";
 import { BookingCard } from "./booking-card";
 import { OwnerCalendar } from "./owner-calendar";
@@ -48,6 +49,7 @@ export function AdminRequests({
         </label>
         {cabin && (
           <>
+            <PrivacyControl key={cabin} cabin={cabin}/>
             {!calendarOpen && (
               <div className="inline-calendar">
                 <CabinCalendar isOccupied={isOccupied} initialDate={exampleMonth} />

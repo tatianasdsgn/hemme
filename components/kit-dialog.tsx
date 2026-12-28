@@ -63,7 +63,7 @@ export function KitDialog({
       ref={ref}
       className={"kit-dialog " + (anchor ? "kit-anchored " : "") + variant}
       aria-label={title}
-      onCancel={close}
+      onCancel={event => { event.preventDefault(); close(); }}
       onClick={(e) => {
         const b = ref.current?.getBoundingClientRect();
         if (

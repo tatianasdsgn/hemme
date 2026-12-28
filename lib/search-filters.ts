@@ -1,3 +1,6 @@
+import { inTheme, type Theme } from "./selections";
+import { matchesPrivacy, type Field, type Privacy } from "./privacy";
+
 export const filterGroups = [
   {
     id: "price",
@@ -32,7 +35,10 @@ export const filterGroups = [
   },
 ] as const;
 export type FilterGroupId = (typeof filterGroups)[number]["id"];
-export type SearchFilters = Partial<Record<FilterGroupId, string>>;
+export type SearchFilters = Partial<Record<FilterGroupId, string>> & {
+  privacy?: Field[];
+  theme?: Theme;
+};
 const results: Record<string, readonly string[]> = {
   "До 8 000 ₽": ["forest"],
   "До 9 000 ₽": ["forest", "pine"],
@@ -51,7 +57,10 @@ export function matchesFilters(
   id: string,
   filters: SearchFilters,
   rating: number | null = null,
+  privacy?: Privacy,
 ) {
+  if (filters.theme && !inTheme(id, filters.theme, privacy)) return false;
+  if (!matchesPrivacy(privacy, filters.privacy)) return false;
   return filterGroups.every((group) => {
     const choice = filters[group.id];
     if (group.id === "rating" && choice && rating !== null)

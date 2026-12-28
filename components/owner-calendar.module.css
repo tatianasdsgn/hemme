@@ -8,11 +8,13 @@
 }
 .brand {
   display: flex;
+  gap: var(--space-8);
   align-items: center;
   justify-content: space-between;
   margin-bottom: var(--space-14);
 }
 .home small:not(.badge), .dates, .legend p { color: var(--color-secondary); }
+.home header .brand > button { padding-inline: var(--space-12); flex: none; }
 .home header button {
   gap: var(--space-6);
   font-size: var(--text-small);
@@ -192,3 +194,5 @@ dialog.sheet[open] {
   .queue + .agenda { grid-column: 2; }
   .month { padding: var(--space-12) var(--space-20) var(--space-20); }
 }
+
+@media (max-width: 419px) { .brand > img { display: none; } }

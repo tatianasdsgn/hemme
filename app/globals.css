@@ -334,6 +334,8 @@ small {
 .card-photo img {
   object-fit: cover;
 }
+.privacy-line { display: flex; align-items: flex-start; gap: var(--space-8); }
+.privacy-line svg { width: 18px; height: 18px; flex: none; }
 .card-copy {
   padding: var(--space-12) var(--space-16);
   display: grid;
@@ -1088,6 +1090,9 @@ textarea {
   border-radius: var(--radius-pill);
   font-weight: 500;
   line-height: var(--leading-20);
+}
+@media (max-width: 410px) {
+  .filter-actions button { padding-inline: var(--space-12); font-size: var(--text-small); }
 }
 .filter-actions button:last-child {
   flex: 1;

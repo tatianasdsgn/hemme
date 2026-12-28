@@ -1,3 +1,4 @@
+import type { PrivacyMap } from "./privacy";
 import type { Trip, GuestSummary, Booking } from "./hemme";
 
 export const cloud = !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
@@ -8,6 +9,7 @@ export type Snapshot = {
   dates: BusyDates[];
   account: Account | null;
   expires?: number;
+  privacy?: PrivacyMap | null;
 };
 
 // A stale tab cannot submit its form on behalf of a newly signed-in account.

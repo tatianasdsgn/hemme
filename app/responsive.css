@@ -109,6 +109,9 @@ nav a span,
   .catalog .card-photo {
     max-height: clamp(164px, 23svh, 260px);
   }
+  .catalog .cabin-card:has(.privacy-line) .card-photo {
+    max-height: clamp(148px, 20svh, 240px);
+  }
 }
 @media (max-width: 699px) and (min-height: 481px) and (max-height: 735px) {
   .hero {

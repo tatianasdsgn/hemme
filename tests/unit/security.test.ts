@@ -46,7 +46,7 @@ test("при выключенном телефоне нет вызовов пр�
 test("приватные действия требуют действующей сессии", async () => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL","https://example.invalid");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY","fixture");
-  for (const action of ["preferences","messages","approved","save","cancel","updateStay","chat"])
+  for (const action of ["preferences","messages","approved","save","savePrivacy","cancel","updateStay","chat"])
     expect((await data(form({action,account:"alice"}))).status).toBe(401);
 });
 test("сессия только в защищённой cookie, ограничена часом и очищается при выходе", async () => {
@@ -79,4 +79,31 @@ test("Ёла не отправляет явные контактные данн�
     expect((await recommend(form({query}))).status).toBe(400);
   }
   expect(fetch).not.toHaveBeenCalled();
+});
+
+test("запись приватности передаёт в Supabase сессию владельца и только проверенные поля", async () => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.invalid");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "fixture");
+  const writes: Request[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url, init) => {
+    const request = new Request(url, init);
+    const path = new URL(request.url).pathname;
+    if (path === "/auth/v1/user") return Response.json({ id: "owner" });
+    if (path !== "/rest/v1/cabin_privacy") throw new Error("Unexpected request");
+    writes.push(request);
+    return new Response(null, { status: 201 });
+  }));
+  const privacy = { terrace: "private", tub: "absent", bedroom: "unknown", yard: "shared" };
+  async function save(fields: object) {
+    const request = form({ account: "owner", cabin: "pine", action: "savePrivacy", privacy, ...fields });
+    request.headers.set("cookie", "__Host-hemme=example-session");
+    return (await data(request)).status;
+  }
+  expect(await save({ account: "guest" })).toBe(401);
+  expect(await save({ cabin: "invalid" })).toBe(400);
+  expect(await save({ privacy: { ...privacy, cabin_id: "rock" } })).toBe(400);
+  expect(await save({})).toBe(200);
+  expect(writes).toHaveLength(1);
+  expect(writes[0].headers.get("authorization")).toBe("Bearer example-session");
+  expect(await writes[0].json()).toEqual({ cabin_id: "pine", ...privacy });
 });

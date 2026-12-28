@@ -18,13 +18,14 @@ import { useCabinReviews, CabinReviews } from "./cabin-reviews";
 import { CabinGallery, usePhotoSwipe } from "./cabin-gallery";
 import { KitDialog } from "./kit-dialog";
 import { GuestPicker } from "./guest-picker";
+import { PrivacyContext, GuestPrivacy, usePrivacy } from "./cabin-privacy";
 import { FilterPanel } from "./filter-panel";
 import { BookingExample, OwnerExample, exampleBooking, exampleTrip } from "./booking-example";
 import { AdminRequests } from "./admin-requests";
 import { GuestBookings } from "./guest-bookings";
 import { EmptyCollection } from "./empty-collection";
 import { matchesFilters, type SearchFilters } from "@/lib/search-filters";
-import { ShareSelection } from "./share-selection";
+import { Favorites, Themes, useFavorites } from "./selections";
 import { AccountPanel } from "./account-panel";
 import { useCloudBookings } from "./use-cloud-bookings";
 import { CabinCard, Icon } from "./cabin-card";
@@ -117,13 +118,15 @@ export default function HemmeApp() {
   const [filter, setFilter] = useState<SearchFilters>({});
   const searchAnchor = useRef<HTMLButtonElement | null>(null);
   const [searched, setSearched] = useState(false);
-  const [favorites, setFavorites] = useState<string[]>([]);
   const [selection, setSelection] = useState<AssistantResult | null>(null);
   const [localRecords, setRecords] = useState<Booking[]>([]);
   const preview = usePreviewState();
   const [sample, setSample] = useState(exampleBooking);
   // До чтения адреса не подключаем аккаунт к демонстрации.
   const live = useCloudBookings(preview === "");
+  const privacy = usePrivacy(preview, live);
+  const store = useFavorites(preview, live.account?.id, route);
+  const { favorites, toggle } = store;
   const records = cloud ? live.records : localRecords;
   const ownedCabins = cloud
     ? cabins.filter((c) => live.account?.adminCabins.includes(c.id))
@@ -146,6 +149,7 @@ export default function HemmeApp() {
   const lastResult = useRef<{ href: string; top: number } | null>(null);
   const [screen, id, tripSection] = route.split("/");
   const cabin = cabins.find((c) => c.id === id);
+  const currentList = screen === "favorites" ? store.lists.find(l => l.id === id) : undefined;
   const swipe = usePhotoSwipe(cabin?.gallery.length ?? 0, photo, setPhoto);
   const expanded = screen === "details";
   const draftKey = editId ? "edit:" + editId : "new:" + id;
@@ -168,7 +172,9 @@ export default function HemmeApp() {
     !!preview,
   );
   const collection =
-    tripSection === "favorites"
+    tripSection?.startsWith("favorites:") && store.lists.some(l => l.id === tripSection.slice(10))
+      ? "#favorites/" + tripSection.slice(10)
+      : tripSection === "favorites"
       ? "#favorites"
       : tripSection?.startsWith("shared:")
         ? "#shared/" +
@@ -183,7 +189,7 @@ export default function HemmeApp() {
   const active =
     screen === "trip" || screen === "owner-trip"
       ? "bookings"
-      : screen === "shared"
+      : screen === "shared" || screen === "favorites"
         ? "favorites"
         : (screen === "home" || expanded || screen === "request") && collection
           ? "favorites"
@@ -260,10 +266,6 @@ export default function HemmeApp() {
     function sync() {
       try {
         if (!cloud) setRecords(readBookings());
-        const value = JSON.parse(
-          localStorage.getItem("hemme:favorites:v1") ?? "[]",
-        );
-        if (Array.isArray(value)) setFavorites(value);
       } catch {
         setMessage("Не удалось загрузить сохранённые данные браузера.");
       }
@@ -271,7 +273,6 @@ export default function HemmeApp() {
     navigate();
     window.addEventListener("hashchange", navigate);
     if (preview) {
-      setFavorites(["pine", "forest"]);
       return () => window.removeEventListener("hashchange", navigate);
     }
     sync();
@@ -329,17 +330,6 @@ export default function HemmeApp() {
     };
   }, [screen, cabin]);
 
-  function toggle(c: Cabin) {
-    const next = favorites.includes(c.id)
-      ? favorites.filter((id) => id !== c.id)
-      : [...favorites, c.id];
-    try {
-      if (!preview) localStorage.setItem("hemme:favorites:v1", JSON.stringify(next));
-      setFavorites(next);
-    } catch {
-      setMessage("Не удалось сохранить избранное в браузере.");
-    }
-  }
   function openSheet(s: Sheet, anchor: HTMLButtonElement | null = null) {
     searchAnchor.current = anchor;
     setDraft(trip);
@@ -366,7 +356,7 @@ export default function HemmeApp() {
   function card(c: Cabin) {
     const origin =
       screen === "assistant" || screen === "favorites"
-        ? "/" + screen
+        ? "/" + screen + (currentList ? ":" + currentList.id : "")
         : screen === "shared"
           ? "/shared:" + (id ?? "")
           : "";
@@ -374,8 +364,10 @@ export default function HemmeApp() {
       <CabinCard
         key={c.id}
         cabin={c}
+        privacy={privacy.values[c.id]}
         detailHref={"#home/" + c.id + origin}
         favorite={favorites.includes(c.id)}
+        hasLists={!!store.lists.length}
         toggle={screen === "shared" ? undefined : () => toggle(c)}
       />
     );
@@ -498,21 +490,31 @@ export default function HemmeApp() {
       () => writeBooking("cancel", b.id),
     );
   }
-  const found = cabins.filter(
+  const results = (filters: SearchFilters, applySearch: boolean, text: string) => cabins.filter(
     (c) =>
       matchesFilters(
         c.id,
-        filter,
+        filters,
         !cloud && c.id === "pine" ? cabinReviews.mean : null,
+        privacy.values[c.id],
       ) &&
-      (!searched ||
+      (!applySearch ||
         (!isBusy(c.id, trip.start, trip.end) &&
           ("Ленинградская область " + c.name + " " + c.location)
             .toLocaleLowerCase("ru")
-            .includes(search.toLocaleLowerCase("ru")))),
+            .includes(text.toLocaleLowerCase("ru")))),
   );
+  const found = results(filter, searched, search);
   if (filter.sort === "По цене" || !!filter.price)
     found.sort((a, b) => a.price - b.price);
+  const hasTopics = !!filter.theme || !!filter.privacy?.length;
+  const topics = <Themes key="themes" filter={filter} values={privacy.values} change={next => {
+    setFilter(next);
+    lastResult.current = null;
+    if (next.theme && !filter.theme) {
+      resultRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    }
+  }}/>;
   const unavailable = !!cabin && isBusy(cabin.id, trip.start, trip.end);
   function editBooking(b: Booking) {
     setTrip({ start: b.start, end: b.end, adults: b.adults, children: b.children });
@@ -539,7 +541,7 @@ export default function HemmeApp() {
   const listing = screen === "home" && !id;
   const formScreen = screen === "request";
   const collectionEmpty =
-    (screen === "favorites" && (!favorites.length || preview === "empty")) ||
+    (screen === "favorites" && ((!favorites.length && !store.lists.length) || preview === "empty")) ||
     (screen === "bookings" && (!visibleRecords.length || preview === "empty"));
   const singleTrip =
     screen === "bookings" &&
@@ -576,7 +578,7 @@ export default function HemmeApp() {
     <nav aria-label="Основное меню">
       <a
         className="desktop-brand"
-        href={preview ? "./#home" : "#home"}
+        href={preview && preview !== "success" ? "./#home" : "#home"}
         aria-label="Hemme — на главную"
       >
         <img src="/hemme/logo-dark.svg" alt="Hemme" />
@@ -585,7 +587,7 @@ export default function HemmeApp() {
         <a
           key={path}
           className={active === path ? "selected" : ""}
-          href={(preview && !(preview === "success" && path === "bookings") ? "./#" : "#") + path}
+          href={(preview && !(preview === "success" && ["home", "bookings", "favorites"].includes(path)) ? "./#" : "#") + path}
           aria-label={label}
           aria-current={active === path ? "page" : undefined}
           title={label}
@@ -616,9 +618,11 @@ export default function HemmeApp() {
     return (
       <main className="app-shell">
         {navigation}
-        {id === "single" ? (
-          <OwnerExample screen={screen} guest={tripSection} today={today} />
-        ) : <BookingExample screen={screen} initial={sample} />}
+        <PrivacyContext.Provider value={privacy}>
+          {id === "single" ? (
+            <OwnerExample screen={screen} guest={tripSection} today={today} />
+          ) : <BookingExample screen={screen} initial={sample} />}
+        </PrivacyContext.Provider>
       </main>
     );
   if (showStatus)
@@ -652,7 +656,7 @@ export default function HemmeApp() {
             query={query}
             setQuery={setQuery}
             onSearch={runSearch}
-            filterCount={Object.keys(filter).length}
+            filterCount={Object.keys(filter).length + Math.max(0, (filter.privacy?.length ?? 0) - 1)}
             sheet={sheet}
             openSheet={openSheet}
           />
@@ -665,10 +669,18 @@ export default function HemmeApp() {
                 lastResult.current = { href: link.hash, top: link.getBoundingClientRect().top };
             }}
           >
+            {hasTopics && topics}
             <h1>
               {searched && found.length === 1 ? "1 домик" : "Где остановиться"}
             </h1>
-            <div className="card-grid">{found.map(card)}</div>
+            {privacy.unavailable && !!filter.privacy?.length && (
+              <p role="alert">Не удалось загрузить условия приватности. Попробуйте обновить страницу.</p>
+            )}
+            <div className="card-grid">
+              {found.length > 0 && card(found[0])}
+              {!searched && !hasTopics && topics}
+              {found.slice(1).map(card)}
+            </div>
             {!found.length && (
               <div className="panel">
                 <h3>Домиков не найдено</h3>
@@ -784,6 +796,8 @@ export default function HemmeApp() {
                 ? "Приозерский район · ~120 км от Петербурга"
                 : cabin.location}
             </p>
+            {privacy.unavailable ? <p>Условия приватности пока недоступны.</p> :
+              <GuestPrivacy value={privacy.values[cabin.id]}/>}
             <h3>Условия бронирования</h3>
             {id === "pine" ? (
               <div className="conditions">
@@ -815,7 +829,10 @@ export default function HemmeApp() {
                 <h3>{id === "pine" ? "Дом у озера" : cabin.name}</h3>
                 <p>
                   {id === "pine"
-                    ? "Деревянный дом на двоих с одной спальней и кухней. Панорамные окна выходят на озеро. С террасы можно спуститься прямо к воде."
+                    ? "Деревянный дом на двоих " +
+                      (privacy.values.pine?.bedroom === "absent" ? "с кухней." : "с одной спальней и кухней.") +
+                      " Панорамные окна выходят на озеро." +
+                      (privacy.values.pine?.terrace === "absent" ? "" : " С террасы можно спуститься прямо к воде.")
                     : cabin.summary}
                 </p>
               </section>
@@ -835,7 +852,7 @@ export default function HemmeApp() {
               {(id === "pine"
                 ? ["wifi", "parking", "terrace", "kitchen", "grill", "windows"]
                 : cabin.tiles
-              ).map((t) => (
+              ).filter(t => t !== "terrace" || privacy.values[cabin.id]?.terrace !== "absent").map((t) => (
                 <div key={t}>
                   <span className={"tile " + t}>
                     <Icon name={t} />
@@ -893,7 +910,7 @@ export default function HemmeApp() {
             <Icon name="back-dark" />
           </a>
           <h1>Оформление брони</h1>
-          <CabinCard cabin={cabin} detailHref={"#home/" + cabin.id + originSuffix} showAmenities />
+          <CabinCard cabin={cabin} privacy={privacy.values[cabin.id]} detailHref={"#home/" + cabin.id + originSuffix} showAmenities />
           <form onSubmit={submit} className="panel form-panel" aria-busy={busy}>
             <h3>Ваша поездка</h3>
             {preview && <p className="muted">Учебный пример. Заявка останется только в этой вкладке.</p>}
@@ -968,6 +985,7 @@ export default function HemmeApp() {
       )}
       {collectionEmpty && !(screen === "bookings" && needsLogin && live.error) && (
         <EmptyCollection
+          create={screen === "favorites" && !preview ? () => store.edit() : undefined}
           bookings={screen === "bookings"}
           preview={!!preview}
           login={screen === "bookings" && needsLogin ? sheetButton("login") : undefined}
@@ -983,8 +1001,8 @@ export default function HemmeApp() {
               alt="Hemme"
             />
           </div>
-          <h1>{screen === "shared" ? "Места для отдыха" : "Избранное"}</h1>
-          {screen === "shared" && (
+          {screen === "favorites" ? <Favorites store={store} current={currentList} card={card}/> : <>
+            <h1>Места для отдыха</h1>
             <p className="muted collection-caption">
               Подборка гостя ·{" "}
               {
@@ -996,18 +1014,10 @@ export default function HemmeApp() {
                 ? "вариант"
                 : "варианта"}
             </p>
-          )}
-          {screen === "favorites" && <ShareSelection ids={favorites} />}
-          <div className="card-grid">
-            {cabins
-              .filter((c) =>
-                (screen === "shared"
-                  ? (id ?? "").split(",")
-                  : favorites
-                ).includes(c.id),
-              )
-              .map(card)}
-          </div>
+            <div className="card-grid">
+              {cabins.filter(c => (id ?? "").split(",").includes(c.id)).map(card)}
+            </div>
+          </>}
         </section>
       )}
       {!collectionEmpty && singleTrip && (
@@ -1022,20 +1032,22 @@ export default function HemmeApp() {
         <GuestBookings records={visibleRecords} actions={{ edit: editBooking, cancel, busy }} />
       )}
       {screen === "admin" && (canAdmin ? (
-        <AdminRequests
-          key={live.account?.id}
-          cabins={ownedCabins}
-          today={today}
-          error={message}
-          cabin={adminCabin}
-          selectCabin={setAdminCabin}
-          records={visibleRecords}
-          isOccupied={(start, end) => isBusy(adminCabin, start, end)}
-          openCalendar={sheetButton("adminCalendar")}
-          calendarOpen={sheet === "adminCalendar"}
-          busy={busy}
-          decide={decide}
-        />
+        <PrivacyContext.Provider value={privacy}>
+          <AdminRequests
+            key={live.account?.id}
+            cabins={ownedCabins}
+            today={today}
+            error={message}
+            cabin={adminCabin}
+            selectCabin={setAdminCabin}
+            records={visibleRecords}
+            isOccupied={(start, end) => isBusy(adminCabin, start, end)}
+            openCalendar={sheetButton("adminCalendar")}
+            calendarOpen={sheet === "adminCalendar"}
+            busy={busy}
+            decide={decide}
+          />
+        </PrivacyContext.Provider>
       ) : (
         <section className="inner booking-list">
           <h1>Заявки гостей</h1>
@@ -1107,6 +1119,8 @@ export default function HemmeApp() {
           <button onClick={() => void live.refresh()}>Повторить</button>
         </div>
       )}
+      {store.modal}
+      {store.error && <p role="alert" className="notice">{store.error}</p>}
       {message && !sheet && (
         <p role="alert" className="notice">
           {message}
@@ -1120,6 +1134,7 @@ export default function HemmeApp() {
       {sheet === "filters" && (
         <FilterPanel
           value={filter}
+          count={draft => results(draft, true, query.trim()).length}
           anchor={searchAnchor.current}
           close={() => setSheet(null)}
           apply={(next) => {

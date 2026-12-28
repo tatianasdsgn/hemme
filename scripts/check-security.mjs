@@ -121,5 +121,18 @@ try {
   await db.exec("update hemme_private.challenges set expires=now()-interval '1 second'");
   await role("service_role");
   await trySms("Истёкший запрос","consume",false);
+  const editZones = "insert into public.cabin_privacy(cabin_id,terrace) values ($1,$2) on conflict(cabin_id) do update set cabin_id=excluded.cabin_id, terrace=excluded.terrace returning terrace";
+  const denied = 'new row violates row-level security policy for table "cabin_privacy"';
+  await role("authenticated",C);
+  await check("Владелец сохраняет видимость",editZones,["pine","visible"],[{terrace:"visible"}]);
+  await check("Владелец меняет видимость",editZones,["pine","private"],[{terrace:"private"}]);
+  await check("Чужой объект недоступен",editZones,["rock","private"],denied);
+  await check("Нельзя перенести настройки на чужой объект","update public.cabin_privacy set cabin_id='rock'",[],denied);
+  await role("authenticated",A);
+  await check("Гость не меняет условия",editZones,["pine","visible"],denied);
+  await role("anon");
+  await check("Публичны только условия","select * from public.cabin_privacy",[],
+    [{cabin_id:"pine",terrace:"private",tub:"unknown",bedroom:"unknown",yard:"unknown"}]);
+  await check("Анонимный сеанс только читает",editZones,["pine","visible"],"permission denied for table cabin_privacy");
   console.log("\nПроверок пройдено —",count);
 } finally {await db.close()}

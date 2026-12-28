@@ -1,0 +1,126 @@
+.open, .field span, .summary dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.open {
+  background: var(--color-surface);
+  border-radius: var(--radius-pill);
+  padding: var(--space-8) var(--space-12);
+  min-height: 44px;
+  font-size: var(--text-small);
+  font-weight: 500;
+  justify-content: center;
+}
+.open svg, .summary svg { flex: none; width: 18px; height: 18px; }
+dialog.sheet[open] { gap: var(--space-16); overflow: hidden; }
+.sheet :global(.filter-heading) button { border-radius: var(--radius-pill); padding-inline: var(--space-8); font-size: var(--text-small); }
+.sheet > :global(.primary) { flex: none; }
+.scroll {
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  margin: -4px;
+  padding: 4px;
+}
+.scroll h3 { margin-bottom: var(--space-4); }
+.scroll > p, .filters p, .yard small, .summary p, .summary small {
+  color: var(--color-secondary);
+  font-size: var(--text-small);
+  line-height: var(--leading-18);
+}
+.scroll > p { margin-bottom: var(--space-12); }
+.field {
+  min-height: 56px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(142px,45%);
+  align-items: center;
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+.select { position: relative; }
+.select::after {
+  content: "";
+  position: absolute;
+  right: var(--space-16);
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  pointer-events: none;
+}
+.field select {
+  cursor: pointer;
+  appearance: none;
+  border-radius: var(--radius-pill);
+  min-height: 44px;
+  border: none;
+  padding-inline: var(--space-12) var(--space-32);
+}
+.field select:focus-visible { outline-offset: 0; }
+.field:last-of-type { margin-bottom: var(--space-4); }
+.summary {
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  margin-block: var(--space-16);
+  padding: var(--space-16);
+}
+.scroll .summary { background: var(--color-canvas); margin: 0; }
+.summary strong { display: block; font-weight: 600; margin-bottom: var(--space-4); }
+.summary dl { margin-block: var(--space-8); }
+.summary dl div { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); min-height: 32px; font-size: var(--text-small); }
+.summary dd { text-align: right; }
+.summary dd[data-private="true"] { font-weight: 600; }
+.summary small { font-size: var(--text-caption); }
+.filters p { margin: var(--space-4) 0 var(--space-12); }
+.zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); }
+.zones button {
+  display: grid;
+  gap: var(--space-6);
+  place-items: center;
+  min-height: 76px;
+  padding: var(--space-12) 0;
+  border-radius: var(--radius-16);
+  background: var(--color-canvas);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+.zones button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--color-focus); background: var(--color-soft); }
+.yard {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: space-between;
+  width: 100%;
+  gap: var(--space-12);
+  min-height: 48px;
+  margin-top: var(--space-12);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+.yard small { display: block; font-weight: 400; font-size: var(--text-caption); }
+.yard i { flex: none; border-radius: var(--radius-pill); padding: 3px; width: 48px; background: var(--color-list); }
+.yard i::before { content: ""; display: block; height: 22px; width: 22px; background: var(--color-ink); border-radius: 50%; }
+.yard[aria-checked="true"] i { background: var(--color-accent); }
+.yard[aria-checked="true"] i::before { transform: translateX(20px); }
+@media (prefers-reduced-motion: no-preference) {
+  .yard i, .zones button { transition: background-color 160ms ease, box-shadow 160ms ease; }
+  .yard i::before { transition: transform 180ms ease-out; }
+}
+@media (max-width: 699px) {
+  dialog.sheet[open] {
+    inset: auto 0 0;
+    margin: 0;
+    border: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    padding-bottom: max(var(--space-20), env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 374px) {
+  .zones { gap: var(--space-4); }
+  .zones button { font-size: var(--text-caption); }
+}

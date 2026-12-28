@@ -1,19 +1,24 @@
-import { useState } from "react";
+import { cabinCount } from "@/lib/selections";
+import { PrivacyFilters } from "./cabin-privacy";
+import { Fragment, useState } from "react";
 import { KitDialog } from "./kit-dialog";
 import { filterGroups, type SearchFilters } from "@/lib/search-filters";
 
 export function FilterPanel({
   value,
+  count,
   anchor,
   close,
   apply,
 }: {
   value: SearchFilters;
+  count: (filters: SearchFilters) => number;
   anchor: HTMLButtonElement | null;
   close: () => void;
   apply: (next: SearchFilters) => void;
 }) {
   const [draft, setDraft] = useState<SearchFilters>(value);
+  const total = draft.privacy?.length ? count(draft) : null;
   return (
     <KitDialog
       title="Фильтры"
@@ -23,44 +28,52 @@ export function FilterPanel({
     >
       <div className="filter-groups">
         {filterGroups.map((group) => (
-          <div role="group" aria-label={group.title} key={group.id}>
-            <div className="filter-caption">
-              <h3>{group.title}</h3>
-              <small>{draft[group.id] || group.any}</small>
+          <Fragment key={group.id}>
+            <div role="group" aria-label={group.title}>
+              <div className="filter-caption">
+                <h3>{group.title}</h3>
+                <small>{draft[group.id] || group.any}</small>
+              </div>
+              <div className="filter-options">
+                {[group.any, ...group.options].map((label, index) => {
+                  const selected =
+                    index === 0 ? !draft[group.id] : draft[group.id] === label;
+                  return (
+                    <button
+                      type="button"
+                      key={label}
+                      aria-pressed={selected}
+                      className={
+                        selected && index > 0 ? "is-selected" : undefined
+                      }
+                      onClick={() => {
+                        const next = { ...draft };
+                        if (!index || selected) delete next[group.id];
+                        else next[group.id] = label;
+                        setDraft(next);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="filter-options">
-              {[group.any, ...group.options].map((label, index) => {
-                const selected =
-                  index === 0 ? !draft[group.id] : draft[group.id] === label;
-                return (
-                  <button
-                    type="button"
-                    key={label}
-                    aria-pressed={selected}
-                    className={
-                      selected && index > 0 ? "is-selected" : undefined
-                    }
-                    onClick={() => {
-                      const next = { ...draft };
-                      if (!index || selected) delete next[group.id];
-                      else next[group.id] = label;
-                      setDraft(next);
-                    }}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+            {group.id === "type" && <PrivacyFilters selected={draft.privacy ?? []} change={privacy => {
+              const next = { ...draft };
+              if (privacy.length) next.privacy = privacy;
+              else delete next.privacy;
+              setDraft(next);
+            }}/>}
+          </Fragment>
         ))}
       </div>
       <div className="filter-actions">
         <button type="button" onClick={() => apply({})}>
           Сбросить
         </button>
-        <button type="button" onClick={() => apply(draft)}>
-          Показать варианты
+        <button type="button" disabled={total === 0} onClick={() => apply(draft)}>
+          <span aria-live="polite">{total === null ? "Показать варианты" : total === 0 ? "Нет вариантов" : "Показать " + cabinCount(total)}</span>
         </button>
       </div>
     </KitDialog>

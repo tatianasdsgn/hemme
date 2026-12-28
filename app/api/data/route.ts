@@ -1,3 +1,4 @@
+import { validPrivacy } from "@/lib/privacy";
 import { cabins } from "@/lib/hemme";
 import { newStay } from "@/lib/stay";
 import { json, readForm, InvalidInput } from "@/lib/server/http";
@@ -38,6 +39,11 @@ export async function POST(request: Request) {
     if (!user || form.account !== user.id)
       return json({ message: "Аккаунт изменился. Войдите в профиль ещё раз." },401);
 
+    if (action === "savePrivacy") {
+      if (!cabins.some(c => c.id === cabin) || !validPrivacy(form.privacy)) return invalid();
+      const { error } = await db.from("cabin_privacy").upsert({ cabin_id: cabin, ...form.privacy });
+      return saved(error);
+    }
     if (action === "preferences") {
       const { data, error } = await db.from("guest_settings").select("preferences").eq("guest_id",user.id).maybeSingle();
       if (error) return unavailable();

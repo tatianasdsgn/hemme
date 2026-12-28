@@ -1,8 +1,10 @@
 export function EmptyCollection({
+  create,
   bookings,
   preview,
   login,
 }: {
+  create?: () => void;
   bookings: boolean;
   preview: boolean;
   login?: React.MouseEventHandler<HTMLButtonElement>;
@@ -34,6 +36,7 @@ export function EmptyCollection({
           <a className="primary" href={prefix + "home"}>Выбрать</a>
         )}
       </div>
+      {create && <button className="text-button" onClick={create}>Создать подборку</button>}
       {bookings && !login && (
         <a className="kit-history-link" href={prefix + "history"}>
           <span>

@@ -30,7 +30,7 @@ test("пустые экраны используют иллюстрацию из
   ).toBeVisible();
 });
 
-test("шесть групп фильтров, сочетание, отмена черновика и сброс", async ({
+test("семь групп фильтров, сочетание, отмена черновика и сброс", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 393, height: 852 });
@@ -38,7 +38,7 @@ test("шесть групп фильтров, сочетание, отмена �
   const open = () => page.getByRole("button", { name: /^Фильтры/ }).click();
   await open();
   const panel = page.getByRole("dialog", { name: "Фильтры" });
-  await expect(panel.getByRole("group")).toHaveCount(6);
+  await expect(panel.getByRole("group")).toHaveCount(7);
   await panel.getByRole("button", { name: "До 9 000 ₽", exact: true }).click();
   await panel.getByRole("button", { name: "Баня", exact: true }).click();
   await panel.getByRole("button", { name: "Показать варианты" }).click();

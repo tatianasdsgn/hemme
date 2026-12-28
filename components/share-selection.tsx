@@ -1,4 +1,5 @@
 "use client";
+import { cabins } from "@/lib/hemme";
 import { useRef, useState } from "react";
 
 export function ShareSelection({ ids }: { ids: string[] }) {
@@ -59,7 +60,10 @@ export function ShareSelection({ ids }: { ids: string[] }) {
                 <img src="/hemme/close-panel.svg" alt="" />
               </button>
             </div>
-            <p className="muted">По ссылке можно посмотреть вашу подборку</p>
+            <p className="muted">По ссылке видны только эти домики. Название подборки останется у вас.</p>
+            <ul aria-label="Что увидит друг">
+              {cabins.filter(c => ids.includes(c.id)).map(c => <li key={c.id}>{c.name}</li>)}
+            </ul>
             <label className="kit-field">
               Ссылка на подборку
               <input value={href} readOnly onFocus={(e) => e.target.select()} />

@@ -1,3 +1,4 @@
+import { PrivacyControl } from "./cabin-privacy";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   datesText, occupied, priceText, statusLabels, tripPrice, type Booking, type Cabin,
@@ -146,6 +147,7 @@ export function OwnerCalendar({
         <div className={styles.brand}>
           <img src="/hemme/logo-dark.svg" width="65" height="16" alt="Hemme" />
           <small>{example && "Пример · "}{cabin.name}</small>
+          <PrivacyControl cabin={cabin.id}/>
         </div>
         <div className="row">
           <h1 tabIndex={-1}>Календарь</h1>
